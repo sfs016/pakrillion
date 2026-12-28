@@ -27,7 +27,7 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 | Variable | Needed? | What it does |
 | --- | --- | --- |
 | `SESSION_SECRET` | Yes, before launch | Seals the round so players can't read or change it. Without it, the server falls back to a value that could be guessed. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended | A Redis store. Turns on real score curves, answer stats, player flags and the review page, and enforces one answer per round across all servers. Until then the curve is an estimate and says so. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended | A Redis store. Turns on real score curves, answer stats, player flags and the review page, and enforces one answer per round across all servers. Until then the curve is an estimate and says so. Preview deployments keep their data apart from the live game's. |
 | `REVIEW_KEY` | With the store | The password for `/review`. 12 characters or more. |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | Optional | An AI judge for answers the bank doesn't know. It costs money per call. |
 

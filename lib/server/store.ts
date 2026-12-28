@@ -7,20 +7,23 @@ import type { Crowd } from "@/lib/types";
  * instance, and player statistics are labelled as estimates.
  */
 const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-const key = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
 
-export const hasStore = Boolean(url && key);
+export const hasStore = Boolean(url && token);
+
+/** Previews can share the live database, so their test plays go under names of their own. */
+const prefix = process.env.VERCEL_ENV === "preview" ? "preview:" : "";
 
 type Command = (string | number)[];
 
 /** Runs commands in one trip. Null means there is no store or it didn't answer. */
 export async function redis(commands: Command[]): Promise<unknown[] | null> {
-  if (!url || !key) return null;
+  if (!url || !token) return null;
   try {
     const response = await fetch(`${url}/pipeline`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(commands),
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(commands.map(([name, key, ...rest]) => [name, `${prefix}${key}`, ...rest])),
       signal: AbortSignal.timeout(1_500),
       cache: "no-store",
     });

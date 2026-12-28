@@ -7,7 +7,6 @@ export interface Tier {
   /** The name in English. */
   meaning: string;
   blurb: string;
-  emoji: string;
   /** Text and accent colour on dark green. */
   color: string;
 }
@@ -17,12 +16,12 @@ export interface Tier {
  * runs from a guest, who says the first thing in their head, up to a king.
  */
 export const TIERS: Tier[] = [
-  { points: 10, name: "Mehmaan", meaning: "Guest", blurb: "The first thing anyone would say", emoji: "☕", color: "#e0a875" },
-  { points: 15, name: "Jugaadu", meaning: "Hustler", blurb: "Wrong, but too witty to ignore", emoji: "🔧", color: "#ff9fc0" },
-  { points: 30, name: "Padosi", meaning: "Neighbour", blurb: "Good, but plenty of people know it", emoji: "🏠", color: "#7cc8ff" },
-  { points: 60, name: "Ustad", meaning: "Master", blurb: "You really have to know your stuff", emoji: "🎓", color: "#c3a6ff" },
-  { points: 85, name: "Badshah", meaning: "King", blurb: "Almost nobody gets here", emoji: "👑", color: "#ffd257" },
-  { points: 100, name: "One in a Pakrillion", meaning: "Legend", blurb: "The rarest answer there is", emoji: "💎", color: "#4dffb0" },
+  { points: 10, name: "Mehmaan", meaning: "Guest", blurb: "The first thing anyone would say", color: "#e0a875" },
+  { points: 15, name: "Jugaadu", meaning: "Hustler", blurb: "Wrong, but too witty to ignore", color: "#ff9fc0" },
+  { points: 30, name: "Padosi", meaning: "Neighbour", blurb: "Good, but plenty of people know it", color: "#7cc8ff" },
+  { points: 60, name: "Ustad", meaning: "Master", blurb: "You really have to know your stuff", color: "#c3a6ff" },
+  { points: 85, name: "Badshah", meaning: "King", blurb: "Almost nobody gets here", color: "#ffd257" },
+  { points: 100, name: "One in a Pakrillion", meaning: "Legend", blurb: "The rarest answer there is", color: "#4dffb0" },
 ];
 
 export const MISS: Tier = {
@@ -30,7 +29,7 @@ export const MISS: Tier = {
   name: "Miss",
   meaning: "Miss",
   blurb: "The wind had other plans",
-  emoji: "❌",
+ 
   color: "#ff8d7a",
 };
 

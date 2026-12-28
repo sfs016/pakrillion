@@ -101,6 +101,18 @@ describe("flags", () => {
   });
 });
 
+describe("previews", () => {
+  it("keep their plays away from the live numbers", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.resetModules();
+    app = await load();
+    await fly(() => UNKNOWN);
+    const sent = vi.mocked(fetch).mock.calls.flatMap(([, init]) => JSON.parse(String(init!.body)) as string[][]);
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.filter(([, key]) => !key.startsWith("preview:"))).toEqual([]);
+  });
+});
+
 describe("stats", () => {
   it("shows how everyone did, only after finishing", async () => {
     const common = await fly((prompt) => prompt.answers[0].name, 7);
