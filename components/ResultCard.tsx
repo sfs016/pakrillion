@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { metres } from "@/lib/share";
-import { tierFor } from "@/lib/tiers";
+import { TIERS, tierFor } from "@/lib/tiers";
 import type { RoundResult } from "@/lib/types";
 import { TierIcon } from "./PixelIcon";
 
@@ -35,9 +34,10 @@ export function ResultCard({ result, lifeRestored, last, onReport, onNext }: Pro
         <TierIcon points={result.points} size={64} />
         <div>
           <h2>{tier.name}</h2>
-          <p className="gain">{result.points ? `+${metres(result.points)} m` : "No distance"}</p>
+          <p className="gain">{result.points ? `+${result.points} points` : "No points"}</p>
         </div>
       </div>
+      <TierTrack points={result.points} />
       <p className="said">
         {result.typed ? (
           <>
@@ -78,19 +78,38 @@ export function ResultCard({ result, lifeRestored, last, onReport, onNext }: Pro
   );
 }
 
-export function Examples({ result }: { result: RoundResult }) {
+/** All six tiers in order, with this one lit, so what beats what is plain. */
+function TierTrack({ points }: { points: number }) {
+  return (
+    <ol className="track" aria-hidden="true">
+      {TIERS.map((tier) => (
+        <li key={tier.points} className={tier.points === points ? "here" : undefined} style={{ "--tier": tier.color } as React.CSSProperties}>
+          <TierIcon points={tier.points} size={22} />
+          <b>{tier.points}</b>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** A few answers from each tier. `open` drops the toggle, for use inside another one. */
+export function Examples({ result, open = false }: { result: RoundResult; open?: boolean }) {
+  const list = (
+    <ul>
+      {result.examples.map((band) => (
+        <li key={band.points}>
+          <TierIcon points={band.points} size={20} />
+          <b>{band.points}</b>
+          <span>{band.names.join(", ")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  if (open) return <div className="examples">{list}</div>;
   return (
     <details className="examples">
       <summary>What else counted</summary>
-      <ul>
-        {result.examples.map((band) => (
-          <li key={band.points}>
-            <TierIcon points={band.points} size={20} />
-            <b>{band.points}</b>
-            <span>{band.names.join(", ")}</span>
-          </li>
-        ))}
-      </ul>
+      {list}
     </details>
   );
 }

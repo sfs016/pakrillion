@@ -8,7 +8,6 @@ import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "
 import { dayLabel, dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
 import { fallSeconds, Scene } from "@/lib/scene/scene";
-import { metres } from "@/lib/share";
 import { tierFor } from "@/lib/tiers";
 import type { GradeResponse, Mode } from "@/lib/types";
 import { ZONES, type ZoneId } from "@/lib/zones";
@@ -61,6 +60,7 @@ export function Game() {
     sound.current = new Sound(loaded.muted);
     const built = new Scene(canvas.current!);
     built.setZone(loaded.zone);
+    built.setCalm(loaded.calm);
     scene.current = built;
     setMounted(true);
     return () => built.destroy();
@@ -129,6 +129,7 @@ export function Game() {
     sound.current?.setMuted(merged.muted);
     sound.current?.click();
     scene.current?.setZone(merged.zone);
+    scene.current?.setCalm(merged.calm);
   }
 
   function keep(next: Flight) {
@@ -296,7 +297,7 @@ export function Game() {
       <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
 
       {view === "log" && flight ? (
-        <FlightLog flight={flight} zone={settings.zone} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+        <FlightLog flight={flight} zone={settings.zone} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
       ) : (
         <div ref={stage} className={`stage at-${view}`}>
           <header className="top">
@@ -329,15 +330,15 @@ export function Game() {
                 <p>The Daily Descent</p>
               </div>
               <div className="launch">
-                <p className="pitch">Seven questions. The rarer your answer, the further you fly.</p>
-                <button type="button" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
+                <p className="pitch">Seven questions. The rarer your answer, the higher you score.</p>
+                <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
                   {busy ? "Opening the hatch" : today?.state.over ? "See today’s flight log" : today ? "Resume today’s descent" : "Jump"}
                 </button>
                 <p className="when">
                   {mounted &&
                     (today?.state.over ? (
                       <>
-                        You flew {metres(today.state.score)} m. Next Descent in <Countdown />
+                        You scored {today.state.score}. Next Descent in <Countdown />
                       </>
                     ) : (
                       `Descent #${day}, ${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`

@@ -36,15 +36,15 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 
 | Tier | Points |
 | --- | --- |
-| Chai Tapri | 10 |
-| Jugaad (wrong, but witty) | 15 |
-| Galli Cricket | 30 |
-| Hidden Gem | 60 |
-| K2 Summit | 85 |
+| Mehmaan (guest) | 10 |
+| Jugaadu (wrong, but witty) | 15 |
+| Padosi (neighbour) | 30 |
+| Ustad (master) | 60 |
+| Badshah (king) | 85 |
 | One in a Pakrillion | 100 |
 | Miss | 0 |
 
-Each point is 10 metres, so a perfect day is 7,000 m.
+Seven rounds of up to 100 points make 700. Each point is 10 metres of fall in the scene.
 
 Spelling variants of Roman Urdu are accepted automatically ("biryani", "biriyani"). A likely typo is never assumed: the player is asked "Did you mean…?" and gets eight extra seconds once.
 

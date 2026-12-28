@@ -10,22 +10,25 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="How to fly" onClose={onClose}>
       <p>
         You get a question, a moment to read it, then 25 seconds. Type one answer. It has to be right, but the fewer people who’d think of it, the
-        further you glide.
+        more it’s worth.
       </p>
+      <h3>Who else would know that?</h3>
       <ul className="ladder">
-        {TIERS.map((tier) => (
-          <li key={tier.points}>
+        {[...TIERS].reverse().map((tier) => (
+          <li key={tier.points} style={{ "--tier": tier.color } as React.CSSProperties}>
             <TierIcon points={tier.points} size={34} />
             <span>
               <strong>{tier.name}</strong>
-              <small>{tier.blurb}</small>
+              <small>
+                {tier.meaning}. {tier.blurb}.
+              </small>
             </span>
             <b>{tier.points}</b>
           </li>
         ))}
       </ul>
       <p>
-        A miss or an empty box scores nothing. Every point is 10 metres, so seven perfect answers take you the full 7,000.
+        A miss or an empty box scores nothing. Seven perfect answers make 700.
       </p>
       <p>
         <strong>Daily Descent</strong> is the same seven questions for everyone, once a day, new at midnight in Pakistan.{" "}

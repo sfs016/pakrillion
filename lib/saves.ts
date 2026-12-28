@@ -5,6 +5,10 @@ export interface Settings {
   zone: ZoneId;
   muted: boolean;
   retry: boolean;
+  /** Holds the backdrop still. */
+  calm: boolean;
+  /** Adds the game's address to shared results. */
+  link: boolean;
 }
 export interface Flight {
   token: string;
@@ -20,10 +24,12 @@ export interface PlayerRecord {
   bestDaily: number;
   flights: number;
   bestEndless: number;
+  /** The latest Daily scores, newest last. */
+  recent: number[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { zone: "k2", muted: false, retry: true };
-export const EMPTY_RECORD: PlayerRecord = { lastDay: 0, streak: 0, bestStreak: 0, bestDaily: 0, flights: 0, bestEndless: 0 };
+export const DEFAULT_SETTINGS: Settings = { zone: "k2", muted: false, retry: true, calm: false, link: true };
+export const EMPTY_RECORD: PlayerRecord = { lastDay: 0, streak: 0, bestStreak: 0, bestDaily: 0, flights: 0, bestEndless: 0, recent: [] };
 
 function read<T>(key: string): T | null {
   try {
@@ -66,5 +72,6 @@ export function withDaily(record: PlayerRecord, day: number, score: number): Pla
     bestStreak: Math.max(record.bestStreak, streak),
     bestDaily: Math.max(record.bestDaily, score),
     flights: record.flights + 1,
+    recent: [...record.recent, score].slice(-30),
   };
 }
