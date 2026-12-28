@@ -53,13 +53,13 @@ export const sport = [
       ["Croquet", "Appeared in 1900 and reportedly sold one ticket."],
     ],
     traps: [
-      ["Kabaddi|kabbadi|kabadi", "Only a demonstration in 1936, which is a scandal we discuss at every wedding."],
+      ["Kabaddi|kabbadi|kabadi", "Shown off in Berlin in 1936, but never officially. We discuss this scandal at every wedding."],
       ["Rooftop kite flying|kite flying|patang bazi|basant", "Gold medal: Lahore. Silver medal: also Lahore."],
-      ["Jumping the queue|queue jumping|line todna", "No medal, but we'd need a bigger podium."],
+      ["Squash", "Not until Los Angeles 2028. Jahangir and Jansher were born too early."],
     ],
     chai: "Hockey|field hockey; Football|soccer; Swimming; Running|sprint|sprinting|100m|100 metres|athletics|track and field; Javelin|javelin throw; Boxing; Tennis; Cricket",
     galli: "Basketball; Volleyball; Badminton; Gymnastics; Wrestling; Weightlifting|weight lifting; Table Tennis|ping pong; Cycling; Shooting; Archery; Long Jump; High Jump; Rowing; Marathon; Diving; Judo; Taekwondo|tae kwon do; Skiing; Ice Hockey; Golf; Fencing; Discus|discus throw; Shot Put",
-    hidden: "Skateboarding; Surfing; Handball; Water Polo; Sailing; Karate; Squash; Rugby|rugby sevens; Triathlon; Pole Vault; Hurdles; Hammer Throw; Figure Skating|ice skating; Snowboarding; Bobsleigh|bobsled; Curling; Luge; Baseball; Softball; Beach Volleyball; Triple Jump; Relay; Sport Climbing|climbing|rock climbing; Equestrian|horse riding|show jumping|dressage; Canoeing|kayaking|canoe; BMX; Breaking|breakdancing|breakdance; Decathlon; Polo",
+    hidden: "Skateboarding; Surfing; Handball; Water Polo; Sailing; Karate; Rugby|rugby sevens; Triathlon; Pole Vault; Hurdles; Hammer Throw; Figure Skating|ice skating; Snowboarding; Bobsleigh|bobsled; Curling; Luge; Baseball; Softball; Beach Volleyball; Triple Jump; Relay; Sport Climbing|climbing|rock climbing; Equestrian|horse riding|show jumping|dressage; Canoeing|kayaking|canoe; BMX; Breaking|breakdancing|breakdance; Decathlon; Polo",
     summit: "Modern Pentathlon|pentathlon; Skeleton; Biathlon; Nordic Combined; Ski Jumping; Speed Skating; Heptathlon; Race Walking|walking; Steeplechase; Synchronised Swimming|artistic swimming|synchronized swimming; Rhythmic Gymnastics; Trampoline; Lacrosse; Rope Climbing; Pelota|basque pelota|jai alai; Rackets|racquets; Real Tennis|jeu de paume; Roque; Motor Boating|motorboating|powerboating; Standing High Jump|standing long jump; Keirin; Slalom; Cross Country Skiing|cross-country skiing; Ski Mountaineering; Mountain Biking; Plunge for Distance; Freestyle Skiing|moguls",
   }),
   prompt("cricket-shots", "sport", "Name a cricket shot, or a way to get out", {
@@ -90,6 +90,6 @@ export const sport = [
     chai: "Imran Khan|imran|kaptaan; Babar Azam|babar; Misbah-ul-Haq|misbah|misbah ul haq; Shahid Afridi|afridi; Wasim Akram|wasim; Sarfaraz Ahmed|sarfraz|sarfaraz|sarfraz ahmed",
     galli: "Inzamam-ul-Haq|inzamam|inzi|inzamam ul haq; Younis Khan|younis|younus khan; Waqar Younis|waqar; Shoaib Malik; Mohammad Rizwan|rizwan|muhammad rizwan; Shaheen Afridi|shaheen|shaheen shah afridi; Javed Miandad|miandad; Shan Masood; Mohammad Hafeez|hafeez|muhammad hafeez; Azhar Ali; Salman Ali Agha|salman agha|agha salman; Shadab Khan|shadab",
     hidden: "Rashid Latif; Moin Khan; Ramiz Raja|rameez raja; Salman Butt; Mohammad Yousuf|yousuf|muhammad yousuf; Saeed Anwar; Aamer Sohail|aamir sohail; Saleem Malik|salim malik; Zaheer Abbas; Imad Wasim; Sana Mir; Bismah Maroof|bisma maroof; Fatima Sana; Nida Dar; Abdul Qadir; Hanif Mohammad|hanif muhammad; Mushtaq Mohammad|mushtaq muhammad; Asif Iqbal; Majid Khan; Intikhab Alam; Fazal Mahmood; Abdul Razzaq|razzaq",
-    summit: "Imtiaz Ahmed; Javed Burki; Saeed Ahmed; Wasim Bari; Sarfraz Nawaz; Javeria Khan; Urooj Mumtaz; Muneeba Ali; Qasim Akram",
+    summit: "Imtiaz Ahmed; Javed Burki; Saeed Ahmed; Wasim Bari; Sarfraz Nawaz; Javeria Khan; Urooj Mumtaz; Muneeba Ali; Sana Javed; Sadia Butt; Qasim Akram",
   }),
 ];

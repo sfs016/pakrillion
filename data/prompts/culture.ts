@@ -4,8 +4,8 @@ import { prompt } from "./build";
 export const culture = [
   prompt("dramas", "culture", "Name a Pakistani TV drama", {
     gems: [
-      ["Khuda Ki Basti|khuda ki basti", "PTV's 1969 classic is still remembered as the serial that emptied the streets."],
-      ["Waris|warris", "Amjad Islam Amjad's 1979 feudal saga: weddings were reportedly rescheduled around it."],
+      ["Khuda Ki Basti|khuda ki basti", "PTV made it in 1969 and again in 1974, when the streets are said to have emptied whenever it aired."],
+      ["Waris|warris", "Amjad Islam Amjad's 1979 feudal saga is still the one your parents compare every new drama to."],
     ],
     traps: [
       ["My family|my in-laws|family whatsapp group|saas bahu|sasural|susral", "Longest-running serial in the country. No ad breaks."],
@@ -35,7 +35,7 @@ export const culture = [
   prompt("clothing", "culture", "Name a piece of Pakistani clothing, footwear or jewellery", {
     gems: [
       ["Susi|sussi|susi lungi", "Sindh's striped handloom cloth was once traded far beyond the Indus."],
-      ["Saleem Shahi Khussa|saleem shahi|salim shahi", "The Saleem Shahi khussa is named after Prince Saleem, later the emperor Jahangir."],
+      ["Saleem Shahi Khussa|saleem shahi|salim shahi", "Said to be named after Prince Saleem, who became the emperor Jahangir."],
     ],
     traps: [
       ["Bata slippers|chappal|ammi's chappal|flying chappal|hawai chappal", "Footwear, discipline and guided missile."],
@@ -79,20 +79,20 @@ export const culture = [
     hidden: "Stickers|sticker|reflectors|chamak patti|chamakpatti|reflective tape; Black Cloth|nazar cloth|kala kapra|parandi|black ribbon|shoe|joota|jooti; Heart|dil|hearts; Benazir Bhutto|benazir|bhutto|zulfikar ali bhutto; Missile|missiles|ghauri missile|shaheen missile|rocket; Soldier|army|fauji|nishan e haider|captain karnal sher khan; Cricketer|shahid afridi|afridi|cricketers|wasim akram; Horn Please|horn dho rasta lo|horn do rasta lo; Wood Carving|carved doors|carved wood|wooden doors|chamak; Tea Pot|samovar|teapot|chai; Fish|machli; Deer|markhor|hiran; Women's Portrait|woman|girl|larki|princess|lady; Steelwork|steel|metalwork|hammered metal|taj|crown; Quaid-e-Azam|jinnah|quaid|allama iqbal|iqbal; Village|gaon|hut|house|cottage",
     summit: "Number Plate|registration|number|phone number|mobile number; Tassels|tassel|fringe|pompom|pom poms; Snake|saanp|cobra|dragon; Stars|star|moon|chand|crescent; K2|nanga parbat|khyber pass|khyber gate|bab e khyber; Kaaba|khana kaba|madina|masjid nabawi|roza e rasool; Butterfly|butterflies|titli; Tree|trees|cypress|leaves|vines; Fruit Bowl|fruit|fruits|grapes|mango|vase|guldan; Taj Mahal|minar e pakistan; Princess Diana|diana|saddam|saddam hussain; Attaullah|attaullah esakhelvi|singer; Advice|joke|funny quote|quotes|warning|maa ki dua|maa ki dua jannat ki hawa; Geometric Patterns|geometric|pattern|patterns|borders; Lotus|sunflower|tulip; Hand|panja|hand of fatima; Swan|duck|swans; Ship|boat|train|car; Painter's Signature|signature|artist name|workshop name; Camel|oont|elephant|haathi; Dove|pigeon|kabootar",
   }),
-  prompt("urdu-words", "culture", "Name an English word that came from Urdu, Hindi or Persian", {
+  prompt("urdu-words", "culture", "Name an English word that came from South Asia or Persia", {
     gems: [
       ["Dungarees|dungaree", "From dungri, a coarse cotton cloth. Your jeans are practically from the bazaar."],
       ["Juggernaut", "From Jagannath, whose enormous temple chariot rolls through the streets of Puri."],
     ],
     traps: [
-      ["Prepone|pre-pone", "Not from Urdu, just from us. The Oxford dictionary gave in eventually."],
-      ["Bro|yaar|yar", "'Yaar' is actually in the OED. We're as surprised as you are, yaar."],
+      ["Prepone|pre-pone", "Not a desi word, just a desi invention. The Oxford dictionary gave in eventually."],
+      ["Bro|bruv", "That one's English, yaar."],
       ["Loadshedding|load shedding|load-shedding", "English words, but nobody else needed them this badly."],
     ],
     chai: "Pyjamas|pajamas|pajama|pyjama; Shampoo; Bungalow; Jungle; Guru; Chutney; Curry",
     galli: "Khaki; Loot; Thug; Bangle|bangles; Veranda|verandah; Bandana; Yoga; Bazaar|bazar; Avatar; Punch; Karma; Pundit; Naan; Cushy; Dinghy; Cot; Chit; Dacoit; Kebab|kabab; Samosa; Sari|saree",
     hidden: "Cheetah; Toddy; Jodhpurs; Cummerbund; Chai; Sahib; Nawab|nabob; Pashmina; Shawl; Paradise; Caravan; Kiosk; Candy; Sugar; Lilac; Orange; Rice; Lemon; Tiger; Chess; Checkmate; Magic; Scarlet; Divan; Raj; Rupee; Lacquer; Ginger; Mogul|mughal; Turban; Tandoori|tandoor; Basmati; Pilaf|pulao; Musk; Azure; Spinach; Peach; Serai; Sepoy; Nirvana; Mantra; Dhal|dal; Ghee; Masala; Biryani; Sitar",
-    summit: "Gymkhana; Chintz; Calico; Cashmere; Dekko; Pukka|pucca; Blighty; Tom-tom|tom tom; Gunny|gunny sack; Jute; Teak; Palanquin; Howdah; Mahout; Chukker|chukka; Polo; Lathi; Doolally; Mulligatawny; Coolie; Dak; Tiffin; Kedgeree; Puttee; Purdah; Zenana; Seersucker; Taffeta; Pariah; Mongoose; Myna|mynah; Bhangra; Crore; Lakh; Godown; Swastika; Sandalwood; Pepper; Copra; Catamaran; Jackal; Julep; Rook; Baksheesh|bakhshish; Dervish; Houri; Peri; Pistachio; Aubergine; Jasmine; Tulip; Talc; Zircon; Tambourine; Tiara; Satrap; Shikar|shikari; Roti; Ganja; Charpoy; Almirah; Bhang; Tamasha; Goonda; Crimson; Patchouli; Carom; Ayah; Tabla; Budgerow; Nilgai; Sambar; Kabaddi; Parcheesi|pachisi",
+    summit: "Gymkhana; Yaar|yar; Chintz; Calico; Cashmere; Dekko; Pukka|pucca; Blighty; Tom-tom|tom tom; Gunny|gunny sack; Jute; Teak; Palanquin; Howdah; Mahout; Chukker|chukka; Polo; Lathi; Doolally; Mulligatawny; Coolie; Dak; Tiffin; Kedgeree; Puttee; Purdah; Zenana; Seersucker; Taffeta; Pariah; Mongoose; Myna|mynah; Bhangra; Crore; Lakh; Godown; Swastika; Sandalwood; Pepper; Copra; Catamaran; Jackal; Julep; Rook; Baksheesh|bakhshish; Dervish; Houri; Peri; Pistachio; Aubergine; Jasmine; Tulip; Talc; Zircon; Tambourine; Tiara; Satrap; Shikar|shikari; Roti; Ganja; Charpoy; Almirah; Bhang; Tamasha; Goonda; Crimson; Patchouli; Carom; Ayah; Tabla; Budgerow; Nilgai; Sambar; Kabaddi; Parcheesi|pachisi",
   }),
   prompt("languages-pak", "culture", "Name a language spoken in Pakistan", {
     gems: [
@@ -195,15 +195,15 @@ export const culture = [
       ["My shaadi video|my wedding|my wedding video", "You did the arms-open pose. We all saw it."],
       ["Every train scene|train|palat|arms open pose", "Palat. Palat. Palat. Fine, take the points."],
     ],
-    chai: "Dilwale Dulhania Le Jayenge|ddlj|dilwale dulhania; Kuch Kuch Hota Hai|kkhh; Kabhi Khushi Kabhie Gham|k3g|kabhi khushi kabhi gham; Devdas; Kal Ho Naa Ho|kal ho na ho|khnh; Om Shanti Om; Pathaan|pathan; Jawan; Chennai Express",
+    chai: "Dilwale Dulhania Le Jayenge|ddlj|dilwale dulhania; Kuch Kuch Hota Hai|kkhh; Kabhi Khushi Kabhie Gham|k3g|kabhi khushi kabhi gham; Devdas; Kal Ho Naa Ho|kal ho na ho|khnh; Om Shanti Om; Pathaan|pathan; Jawan; Chennai Express; King",
     galli: "Don|don 2; Main Hoon Na; Veer-Zaara|veer zaara|veer zara; My Name Is Khan; Chak De India|chak de; Baazigar|bazigar; Darr; Dil To Pagal Hai; Raees; Happy New Year; Jab Tak Hai Jaan; Rab Ne Bana Di Jodi; Swades; Mohabbatein; Dear Zindagi; Dilwale; Karan Arjun; Dunki; Ra.One|ra one|raone; Pardes",
     hidden: "Dil Se; Josh; Baadshah|badshah; Fan; Zero; Jab Harry Met Sejal; Chalte Chalte; Kabhi Alvida Naa Kehna|kabhi alvida na kehna|kank; Yes Boss; Koyla; Deewana; Phir Bhi Dil Hai Hindustani; Duplicate; Raju Ban Gaya Gentleman; Hum Tumhare Hain Sanam; Billu|billu barber; Asoka|ashoka",
     summit: "Anjaam; Paheli; Chamatkar; Trimurti; Guddu; Ram Jaane; One 2 Ka 4; Oh Darling Yeh Hai India|oh darling yeh hai india; English Babu Desi Mem; Zamana Deewana; Army; Dil Aashna Hai; King Uncle; Chaahat|chahat; Hey Ram; Shakti|shakti the power; Yeh Lamhe Judaai Ke; In Which Annie Gives It Those Ones; Idiot|ahamaq; Gudgudee; Har Dil Jo Pyar Karega; Bhoothnath; Ae Dil Hai Mushkil; Luck by Chance; Tubelight; Laal Singh Chaddha; Brahmastra; Tiger 3; Kuch Meetha Ho Jaye; Silsilay; Heyy Babyy; Shaurya; Dulha Mil Gaya; Bombay Talkies; Krazzy 4",
   }),
   prompt("brands-pak", "culture", "Name a Pakistani brand or company", {
     gems: [
-      ["Servis|service|service shoes|servis shoes", "The Servis shoe empire grew out of a small Lahore workshop started by three college friends."],
-      ["Naurus|nauras", "The Karachi sherbet maker whose bottles have sat beside Rooh Afza at iftar for decades."],
+      ["Servis|service|service shoes|servis shoes", "Three young graduates started it in a small Gowalmandi flat, making mosquito nets before shoes."],
+      ["Naurus|nauras", "If you grew up in the 80s or 90s, this was the other red sherbet on the iftar table."],
     ],
     traps: [
       ["Adidas from Landa|landa bazaar|landa|first copy|abibas|master copy", "Four stripes. Better value."],

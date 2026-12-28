@@ -64,7 +64,7 @@ export const place = [
   }),
   prompt("nature-pak", "place", "Name a lake, valley or mountain pass in Pakistan", {
     gems: [
-      ["Karambar Lake|karomber lake|qurumbar|karambar|qurumber lake", "At over 4,200 metres, it's one of the highest biologically active lakes on Earth."],
+      ["Karambar Lake|karomber lake|qurumbar|karambar|qurumber lake", "The water sits at 4,272 metres. That's higher than the summit of the Eiger."],
       ["Moola Chotok|mula chotok|moola", "A hidden turquoise gorge near Khuzdar that proves Balochistan has been keeping secrets."],
     ],
     traps: [
@@ -80,8 +80,8 @@ export const place = [
   prompt("rivers", "place", "Name a famous river anywhere in the world", {
     pool: "endless",
     gems: [
-      ["Hingol|hingol river", "Balochistan's longest river winds past the Princess of Hope rock on its way to the sea."],
-      ["Shyok|shyok river", "A tributary of the Indus whose name is often translated as 'river of death'."],
+      ["Hingol|hingol river", "Balochistan's longest river runs about 560 km and gives its name to Pakistan's famous coastal national park."],
+      ["Shyok|shyok river", "This tributary of the Indus floods so fiercely that one theory translates its name as 'river of death'."],
     ],
     traps: [
       ["Leaking tap|nalka|the leaking tap", "Flowing since 2014. The plumber says kal pakka."],
@@ -96,7 +96,7 @@ export const place = [
   prompt("abad", "place", "Name a place whose name ends in -abad", {
     gems: [
       ["Ashkhabad|ashgabad", "Turkmenistan's capital hides an -abad: 'Ashkhabad' was its name in Soviet days."],
-      ["Fatehabad", "The Mughal 'city of victory' name was so popular that there are Fatehabads on both sides of the border."],
+      ["Fatehabad", "Firoz Shah Tughlaq founded Haryana's Fatehabad in the 1350s and named it after his newborn son, Fateh Khan."],
     ],
     traps: [
       ["Zindabad|pakistan zindabad|zinda abad", "Not on a map, but population 240 million."],
@@ -151,8 +151,8 @@ export const place = [
     ],
     chai: "Pakistan; India; Saudi Arabia|saudia|ksa; Bangladesh; Brazil; Italy; Ireland",
     galli: "Mexico; South Africa; UAE|united arab emirates|emirates; Iran; Nigeria; Palestine; Sri Lanka; Kuwait; Jordan; Portugal; Kenya; Jamaica; Hungary; Bulgaria; Algeria; Iraq; Afghanistan; Maldives; Syria",
-    hidden: "Ghana; Cameroon; Senegal; Ivory Coast|cote d'ivoire|cote divoire; Ethiopia; Mali; Zimbabwe; Zambia; Sudan; Libya; Lebanon; Oman; Turkmenistan; Uzbekistan; Tajikistan; Azerbaijan; Myanmar|burma; Bolivia; Lithuania; Tanzania; Mozambique; Mauritania; Madagascar; Niger",
-    summit: "Benin; Burkina Faso; Central African Republic|car; Comoros; Republic of the Congo|congo|congo brazzaville; Djibouti; Equatorial Guinea; Gabon; Gambia|the gambia; Grenada; Guinea; Guinea-Bissau|guinea bissau; Guyana; Malawi; Mauritius; Saint Kitts and Nevis|st kitts and nevis|st kitts|saint kitts; Sao Tome and Principe|sao tome; Seychelles; Sierra Leone; Solomon Islands; South Sudan; Suriname; Togo; Vanuatu; Belize; Ecuador; Fiji; Haiti; Eritrea; Dominican Republic; El Salvador; Nicaragua; Guatemala; Moldova; Montenegro; San Marino; Andorra; Spain; Serbia; Peru; Venezuela; Paraguay",
+    hidden: "Ghana; Cameroon; Senegal; Ivory Coast|cote d'ivoire|cote divoire; Ethiopia; Mali; Zimbabwe; Zambia; Sudan; Libya; Lebanon; Oman; Turkmenistan; Uzbekistan; Tajikistan; Azerbaijan; Myanmar|burma; Bolivia; Lithuania; Tanzania; Mozambique; Mauritania; Madagascar; Niger; Morocco; Belarus; Burundi; Rwanda; Namibia",
+    summit: "Benin; Burkina Faso; Central African Republic|car; Comoros; Republic of the Congo|congo|congo brazzaville; Djibouti; Equatorial Guinea; Gabon; Gambia|the gambia; Grenada; Guinea; Guinea-Bissau|guinea bissau; Guyana; Malawi; Mauritius; Saint Kitts and Nevis|st kitts and nevis|st kitts|saint kitts; Sao Tome and Principe|sao tome; Seychelles; Sierra Leone; Solomon Islands; South Sudan; Suriname; Togo; Vanuatu; Belize; Ecuador; Fiji; Haiti; Eritrea; Dominican Republic; El Salvador; Nicaragua; Guatemala; Moldova; Montenegro; San Marino; Spain; Paraguay; Saint Vincent and the Grenadines|st vincent|saint vincent",
   }),
   prompt("capitals", "place", "Name a capital city", {
     gems: [
@@ -183,7 +183,7 @@ export const place = [
     chai: "Maldives; Sri Lanka; Japan; Australia; United Kingdom|uk|england|britain|great britain; New Zealand|nz; Indonesia",
     galli: "Philippines; Ireland; Iceland; Cuba; Jamaica; Madagascar; Singapore; Bahrain; Taiwan; Mauritius; Malta; Cyprus; Fiji; Bahamas|the bahamas; Barbados; Haiti; Seychelles",
     hidden: "Dominican Republic; Trinidad and Tobago|trinidad; Grenada; Papua New Guinea|png; Samoa; Tonga; Brunei; Timor-Leste|east timor; Antigua and Barbuda|antigua; Saint Lucia|st lucia; Cape Verde|cabo verde; Comoros; Solomon Islands; Vanuatu; Dominica",
-    summit: "Tuvalu; Palau; Micronesia|federated states of micronesia; Marshall Islands; Saint Kitts and Nevis|st kitts|st kitts and nevis; Saint Vincent and the Grenadines|st vincent|saint vincent; Sao Tome and Principe|sao tome; Cook Islands; Niue; Greenland; Puerto Rico; Faroe Islands; Bermuda",
+    summit: "Tuvalu; Palau; Micronesia|federated states of micronesia; Marshall Islands; Saint Kitts and Nevis|st kitts|st kitts and nevis; Saint Vincent and the Grenadines|st vincent|saint vincent; Sao Tome and Principe|sao tome; Cook Islands; Niue",
   }),
   prompt("landlocked", "place", "Name a country with no coastline", {
     pool: "endless",
