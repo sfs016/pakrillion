@@ -55,9 +55,9 @@ Questions live in `data/prompts/`, one file per theme. Copy an existing entry an
 - a unique `id` and `question`
 - two `gems` (100 points), each with a one-line fact
 - `traps` (15 points): wrong but funny answers, each with a quip
-- `answers` in four bands, from most obvious to rarest, with 25 or more in total
+- answers in four bands: `chai` (10 points), `galli` (30), `hidden` (60) and `summit` (85), with 25 or more in total
 
-Set `pool` to `daily` or `endless`. `npm test` catches missing parts, answers that clash and thin lists. Editing or adding daily questions changes which ones appear on upcoming days.
+Separate answers with `;` and alternative spellings with `|`. Set `pool: "endless"` to keep a question out of the daily rounds. `npm test` catches missing parts, answers that clash and thin lists. Editing or adding daily questions changes which ones appear on upcoming days.
 
 The bank is server-only. Importing it into a browser component fails the build.
 
