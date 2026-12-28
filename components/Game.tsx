@@ -301,7 +301,7 @@ export function Game() {
       <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
 
       {view === "log" && flight ? (
-        <FlightLog flight={flight} zone={settings.zone} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+        <FlightLog flight={flight} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
       ) : (
         <div ref={stage} className={`stage at-${view}`}>
           <header className="top">

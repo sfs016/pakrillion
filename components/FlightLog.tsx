@@ -4,11 +4,10 @@ import { Check, ChevronDown, Copy, House, Infinity as InfinityIcon, MessageCircl
 import { useEffect, useState } from "react";
 import { dayLabel, msUntilNextDay } from "@/lib/day";
 import type { Flight, PlayerRecord } from "@/lib/saves";
-import { MAX_SCORE, shareDaily, shareEndless } from "@/lib/share";
+import { MAX_SCORE, shareDaily, shareEndless, whatsAppLink } from "@/lib/share";
 import { RANKS, rankIndex, tierFor } from "@/lib/tiers";
 import type { QuestionStats, RoundResult } from "@/lib/types";
 import { useDayStats } from "@/lib/useDayStats";
-import type { ZoneId } from "@/lib/zones";
 import { Crowd } from "./Crowd";
 import { Curve } from "./Curve";
 import { Drops } from "./Drops";
@@ -19,7 +18,6 @@ import { Examples } from "./ResultCard";
 
 interface Props {
   flight: Flight;
-  zone: ZoneId;
   /** Whether shared results carry the game's address. */
   link: boolean;
   record: PlayerRecord;
@@ -38,14 +36,14 @@ export function Countdown() {
   return <time suppressHydrationWarning>{parts.map((part) => String(part).padStart(2, "0")).join(":")}</time>;
 }
 
-export function FlightLog({ flight, zone, link, record, onHome, onEndless }: Props) {
+export function FlightLog({ flight, link, record, onHome, onEndless }: Props) {
   const { state, results, standing } = flight;
   const daily = state.mode === "daily";
   const { tier: rank, line } = RANKS[rankIndex(state.score, state.played)];
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
   const stats = useDayStats(daily && state.over ? flight.token : null);
   const text = daily
-    ? shareDaily(state.day, zone, state.score, results.map((result) => result.points), link)
+    ? shareDaily(state.day, state.score, link)
     : shareEndless(state.score, state.played, link);
   const average = record.recent.length ? Math.round(record.recent.reduce((sum, score) => sum + score, 0) / record.recent.length) : null;
 
@@ -90,12 +88,12 @@ export function FlightLog({ flight, zone, link, record, onHome, onEndless }: Pro
             {copied === "yes" ? <Check size={20} /> : <Copy size={20} />}
             {copied === "yes" ? "Copied" : "Copy result"}
           </button>
-          <a className="button plain" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+          <a className="button plain" href={whatsAppLink(text)} target="_blank" rel="noopener noreferrer">
             <MessageCircle size={20} />
             WhatsApp
           </a>
         </div>
-        {copied === "failed" && <textarea className="copy-fallback" readOnly rows={5} value={text} aria-label="Copy this text" onFocus={(event) => event.target.select()} />}
+        {copied === "failed" && <textarea className="copy-fallback" readOnly rows={6} value={text} aria-label="Copy this text" onFocus={(event) => event.target.select()} />}
 
         <section>
           <h2>{daily ? "Your answers" : "Last rounds"}</h2>
