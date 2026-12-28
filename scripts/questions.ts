@@ -6,14 +6,18 @@
  *   npm run questions -- approve drafts.json id-one id-two   (or --all)
  *   npm run questions -- plan
  *   npm run questions -- status
+ *
+ * Planning starts from the calendar players see now, on the live branch, so run
+ * `git fetch` first. Set LIVE_REF if that is not origin/build-game.
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { approvedDrafts, dailyPrompts, handWritten, prompts } from "@/data/prompts";
 import { fromDraft, type Draft } from "@/data/prompts/draft";
 import { dateKey, dayNumber } from "@/lib/day";
 import { checkDraft } from "@/lib/server/check";
-import { NEW_PER_DAY, planCalendar } from "@/lib/server/planner";
+import { FROZEN_DAYS, NEW_PER_DAY, planCalendar } from "@/lib/server/planner";
 import { dealPrompts, type Calendar } from "@/lib/server/schedule";
 import { reviewPage } from "./review-page";
 
@@ -51,8 +55,24 @@ function writeJson(file: string, value: unknown) {
   writeFileSync(file, `${text}\n`);
 }
 
+/**
+ * What players see today. A plan that was never merged must not count as the
+ * past: earlier days stay playable, so they have to keep the questions they had.
+ */
+function liveCalendar(): Calendar {
+  const ref = process.env.LIVE_REF ?? "origin/build-game";
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: DATA, encoding: "utf8" });
+  try {
+    git("rev-parse", "--verify", "--quiet", `${ref}^{commit}`);
+  } catch {
+    fail(`Can't find ${ref}. Run git fetch, or set LIVE_REF to the live branch.`);
+  }
+  const listed = git("ls-tree", "--full-tree", "--name-only", ref, "data/calendar.json").trim();
+  return listed ? JSON.parse(git("show", `${ref}:data/calendar.json`)) : {};
+}
+
 function plan(approved: Draft[]) {
-  const calendar: Calendar = JSON.parse(readFileSync(CALENDAR, "utf8"));
+  const calendar = liveCalendar();
   const next = planCalendar({
     today: dayNumber(),
     calendar,
@@ -64,6 +84,10 @@ function plan(approved: Draft[]) {
   writeJson(CALENDAR, next);
   const first = approved.map((draft) => [draft.id, Object.keys(next).find((day) => next[day].includes(draft.id))] as const);
   return { days: Object.keys(next).length, first };
+}
+
+function remindToMerge() {
+  console.log(`Merge this before ${dateKey(dayNumber() + FROZEN_DAYS)} begins. If you can't, run plan again first, or days already played would change.`);
 }
 
 const [command, file, ...rest] = process.argv.slice(2);
@@ -98,8 +122,10 @@ if (command === "check") {
   writeJson(APPROVED, approved);
   const { first } = plan(approved);
   for (const [id, day] of first.slice(-chosen.length)) console.log(`✓ ${id} first plays ${day ?? "after the planned days"}`);
+  remindToMerge();
 } else if (command === "plan") {
   console.log(`Planned ${plan(approvedDrafts).days} days.`);
+  remindToMerge();
 } else if (command === "status") {
   const calendar: Calendar = JSON.parse(readFileSync(CALENDAR, "utf8"));
   const today = dateKey(dayNumber());

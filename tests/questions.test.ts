@@ -65,6 +65,13 @@ describe("planner", () => {
     expect(planCalendar({ ...input, calendar: plan })).toEqual(plan);
   });
 
+  it("never changes a day that was already played", () => {
+    const first = planCalendar(input);
+    const added = Array.from({ length: 14 }, (_, i) => ({ ...input.bank[0], id: `later-${i}` }) as Prompt);
+    const later = planCalendar({ ...input, today: 30, calendar: first, bank: [...added, ...input.bank] });
+    for (let day = 1; day < 30 + FROZEN_DAYS; day++) expect(later[dateKey(day)]).toEqual(first[dateKey(day)]);
+  });
+
   it("plays a dated question on its date and no other", () => {
     const on = dateKey(30);
     const plan = planCalendar({ ...input, dated: new Map([["new-3", on]]) });
@@ -84,6 +91,16 @@ describe("planner", () => {
 });
 
 describe("published files", () => {
+  // Days before the calendar starts are dealt from the hand-written daily questions, so adding,
+  // removing or moving one would change days people already played. New ones go in approved.json.
+  it("still deals the first days as they were played", () => {
+    expect([1, 2, 3].map((day) => dealPrompts(day).map((item) => item.id))).toEqual([
+      ["school-bag", "dramas", "abad", "capitals", "iftar", "srk-films", "mithai"],
+      ["wedding", "drawing-room", "asia-countries", "bread-types", "historic-pak", "truck-art", "haggle"],
+      ["fruit", "phone-apps", "sea-view", "test-centurions", "green-flags", "languages-pak", "singers"],
+    ]);
+  });
+
   it("only schedules questions that exist, seven different ones a day", () => {
     for (const [day, ids] of Object.entries(calendar as Record<string, string[]>)) {
       expect(new Set(ids).size, day).toBe(ROUNDS_PER_DAY);

@@ -10,9 +10,9 @@ How a weekly batch is written, checked and put on the calendar. Whoever or whate
 4. `npm run questions -- review drafts.json review.html` makes the page the owner reads.
 5. **Wait for the owner's yes.** Nothing is approved without it.
 6. `npm run questions -- approve drafts.json id-one id-two` (or `--all`) adds the approved ones to `data/approved.json` and re-plans `data/calendar.json`.
-7. `npm test`, then push.
+7. `npm test`, push, and merge before the date the command prints. If that date has passed, run `git fetch` and `npm run questions -- plan`, then push again.
 
-Each day gets two new questions and five that have rested longest. A question normally waits 14 days before it repeats, or less while the bank is small. Today and the next three days never change. A question with `"on": "2027-08-14"` plays on that date only, for Eid, Independence Day and so on.
+Each day gets two new questions and five that have rested longest. A question normally waits 14 days before it repeats, or less while the bank is small. Players can open any earlier day, so a day that has begun must keep its questions for good. Planning therefore starts from the live calendar and leaves today and the next three days alone. A question with `"on": "2027-08-14"` plays on that date only, for Eid, Independence Day and so on.
 
 ## Choosing questions
 
