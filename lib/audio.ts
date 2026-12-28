@@ -1,3 +1,9 @@
+import { Ambience } from "./ambience";
+import type { ZoneId } from "./zones";
+
+/** The breeze when nothing is falling: more of it up on K2. */
+const BREEZE: Record<ZoneId, number> = { k2: 0.022, lahore: 0.006 };
+
 /** Every sound is synthesised on the spot; there are no audio files. */
 export class Sound {
   private ctx: AudioContext | null = null;
@@ -6,15 +12,32 @@ export class Sound {
   private windTone: BiquadFilterNode | null = null;
   private noise: AudioBuffer | null = null;
   private muted: boolean;
+  private ambience: Ambience | null = null;
+  private thinking = false;
 
-  constructor(muted: boolean) {
+  constructor(
+    muted: boolean,
+    private zone: ZoneId,
+  ) {
     this.muted = muted;
+  }
+
+  setZone(zone: ZoneId): void {
+    this.zone = zone;
+    this.ambience?.setZone(zone);
+    if (this.ctx) this.wind?.gain.setTargetAtTime(BREEZE[zone], this.ctx.currentTime, 0.5);
+  }
+
+  /** Turns the background down while a question is open. */
+  setThinking(thinking: boolean): void {
+    this.thinking = thinking;
+    this.ambience?.setThinking(thinking);
   }
 
   /** Browsers only allow sound after a tap, so call this from one. */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === "suspended" && !document.hidden) void this.ctx.resume();
+      if (this.ctx.state !== "running" && !document.hidden) void this.ctx.resume();
       return;
     }
     if (typeof AudioContext === "undefined") return;
@@ -35,18 +58,22 @@ export class Sound {
     source.loop = true;
     this.windTone = ctx.createBiquadFilter();
     this.windTone.type = "bandpass";
-    this.windTone.frequency.value = 340;
+    this.windTone.frequency.value = 300;
     this.windTone.Q.value = 0.7;
     this.wind = ctx.createGain();
-    this.wind.gain.value = 0.05;
+    this.wind.gain.value = BREEZE[this.zone];
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
     lfo.frequency.value = 0.17;
-    lfoGain.gain.value = 0.022;
+    lfoGain.gain.value = 0.005;
     lfo.connect(lfoGain).connect(this.wind.gain);
     source.connect(this.windTone).connect(this.wind).connect(this.master);
     source.start();
     lfo.start();
+
+    this.ambience = new Ambience({ ctx, noise: this.noise, ge: this.geAt, na: this.naAt }, this.master);
+    this.ambience.setThinking(this.thinking);
+    this.ambience.setZone(this.zone);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) void ctx.suspend();
       else void ctx.resume();
@@ -91,27 +118,67 @@ export class Sound {
     source.stop(t + length + 0.02);
   }
 
-  /** Bass drum of the tabla pair: a low note that bends upward. */
-  private ge(at: number, volume = 0.5): void {
-    const { ctx, master } = this;
-    if (!ctx || !master) return;
-    const t = ctx.currentTime + at;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.setValueAtTime(78, t);
-    osc.frequency.exponentialRampToValueAtTime(122, t + 0.16);
-    gain.gain.setValueAtTime(volume, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
-    osc.connect(gain).connect(master);
-    osc.start(t);
-    osc.stop(t + 0.4);
-  }
+  /**
+   * Bass drum of the tabla pair: a note that bends upward. Phone speakers can't
+   * play the drum's own pitch, so its overtones and the slap of the palm carry it.
+   */
+  private geAt = (t: number, volume: number, out: AudioNode): void => {
+    const { ctx } = this;
+    if (!ctx) return;
+    for (const [ratio, share, length] of [[1, 0.8, 0.4], [2, 0.6, 0.32], [3, 0.4, 0.24], [4.1, 0.2, 0.14]]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(98 * ratio, t);
+      osc.frequency.exponentialRampToValueAtTime(150 * ratio, t + 0.17);
+      gain.gain.setValueAtTime(volume * share, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(out);
+      osc.start(t);
+      osc.stop(t + length + 0.03);
+    }
+    this.slap(t, 0.03, volume * 0.5, 700, out);
+  };
 
   /** The bright, ringing treble stroke. */
+  private naAt = (t: number, volume: number, out: AudioNode): void => {
+    const { ctx } = this;
+    if (!ctx) return;
+    for (const [frequency, share, length] of [[587, 1, 0.24], [1174, 0.6, 0.16], [1761, 0.35, 0.1], [2348, 0.15, 0.06]]) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = frequency;
+      gain.gain.setValueAtTime(volume * share, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      osc.connect(gain).connect(out);
+      osc.start(t);
+      osc.stop(t + length + 0.03);
+    }
+    this.slap(t, 0.02, volume * 0.8, 3_000, out);
+  };
+
+  /** Skin on skin at the start of a stroke. */
+  private slap(t: number, length: number, volume: number, frequency: number, out: AudioNode): void {
+    const { ctx, noise } = this;
+    if (!ctx || !noise) return;
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    source.buffer = noise;
+    filter.type = "bandpass";
+    filter.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    source.connect(filter).connect(gain).connect(out);
+    source.start(t, Math.random());
+    source.stop(t + length + 0.02);
+  }
+
+  private ge(at: number, volume = 0.4): void {
+    if (this.ctx && this.master) this.geAt(this.ctx.currentTime + at, volume, this.master);
+  }
+
   private na(at: number, volume = 0.22): void {
-    this.pluck(392, at, 0.22, volume, "sine");
-    this.pluck(1176, at, 0.12, volume * 0.45, "sine");
-    this.hiss(at, 0.025, volume * 0.7, 2600);
+    if (this.ctx && this.master) this.naAt(this.ctx.currentTime + at, volume, this.master);
   }
 
   private swell(length: number, strength: number): void {
@@ -119,13 +186,14 @@ export class Sound {
     if (!ctx || !wind || !windTone) return;
     const t = ctx.currentTime;
     wind.gain.cancelScheduledValues(t);
-    wind.gain.setTargetAtTime(0.05 + strength * 0.2, t, 0.25);
-    wind.gain.setTargetAtTime(0.05, t + length * 0.6, 0.5);
+    const calm = BREEZE[this.zone];
+    wind.gain.setTargetAtTime(calm + strength * 0.1, t, 0.25);
+    wind.gain.setTargetAtTime(calm, t + length * 0.6, 0.5);
     windTone.frequency.cancelScheduledValues(t);
-    windTone.frequency.setTargetAtTime(340 + strength * 700, t, 0.3);
-    windTone.frequency.setTargetAtTime(340, t + length * 0.6, 0.5);
+    windTone.frequency.setTargetAtTime(300 + strength * 450, t, 0.3);
+    windTone.frequency.setTargetAtTime(300, t + length * 0.6, 0.5);
     // Canopy flutter: quick soft flaps.
-    for (let i = 0; i < 7 * strength + 3; i++) this.hiss(i * 0.11 + Math.random() * 0.03, 0.07, 0.05 + strength * 0.05, 210, "lowpass");
+    for (let i = 0; i < 7 * strength + 3; i++) this.hiss(i * 0.11 + Math.random() * 0.03, 0.07, 0.03 + strength * 0.03, 210, "lowpass");
   }
 
   click(): void {

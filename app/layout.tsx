@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
 import "@fontsource/pixelify-sans/latin-500.css";
 import "@fontsource/pixelify-sans/latin-700.css";
 import "@fontsource-variable/outfit";
 import { SITE_URL } from "@/lib/config";
 import "./globals.css";
-
-const nastaliq = localFont({ src: "./fonts/nastaliq-wordmark.woff2", variable: "--font-nastaliq", display: "block" });
 
 const description = "Seven questions a day. The rarer your answer, the further you fly. The rare-answer trivia game for Pakistanis everywhere.";
 
@@ -29,7 +26,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={nastaliq.variable}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

@@ -16,6 +16,8 @@ export interface Flight {
   round: PublicRound | null;
   results: RoundResult[];
   standing: Standing | null;
+  /** Started after its day was over, so it leaves the streak alone. */
+  late?: boolean;
 }
 export interface PlayerRecord {
   lastDay: number;
@@ -40,11 +42,29 @@ function read<T>(key: string): T | null {
   }
 }
 
+/** Each Descent is kept under its own key, so a player can look back at it. */
+const FLIGHT = "pakrillion:flight:";
+
+/** Days with a saved flight, oldest first. */
+function savedDays(): number[] {
+  return Object.keys(localStorage)
+    .filter((key) => key.startsWith(FLIGHT))
+    .map((key) => Number(key.slice(FLIGHT.length)))
+    .sort((a, b) => a - b);
+}
+
 function write(key: string, value: unknown): void {
+  const text = JSON.stringify(value);
   try {
-    localStorage.setItem(`pakrillion:${key}`, JSON.stringify(value));
+    localStorage.setItem(`pakrillion:${key}`, text);
   } catch {
-    // Private browsing or full storage: the game still works, it just forgets.
+    try {
+      // Full storage: let go of the ten oldest flights.
+      for (const day of savedDays().slice(0, 10)) localStorage.removeItem(`${FLIGHT}${day}`);
+      localStorage.setItem(`pakrillion:${key}`, text);
+    } catch {
+      // Private browsing: the game still works, it just forgets.
+    }
   }
 }
 
@@ -52,11 +72,16 @@ export const saves = {
   settings: (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Settings>("settings") }),
   saveSettings: (value: Settings) => write("settings", value),
   daily: (day: number): Flight | null => {
-    const flight = read<Flight>("daily");
-    return flight?.state?.day === day ? flight : null;
+    // The first players had one slot, which the next day would overwrite.
+    const single = read<Flight>("daily");
+    if (single?.state?.day) {
+      if (!read(`flight:${single.state.day}`)) write(`flight:${single.state.day}`, single);
+      write("daily", null);
+    }
+    return read<Flight>(`flight:${day}`);
   },
-  saveDaily: (value: Flight) => write("daily", value),
-  clearDaily: () => write("daily", null),
+  saveDaily: (value: Flight) => write(`flight:${value.state.day}`, value),
+  clearDaily: (day: number) => write(`flight:${day}`, null),
   record: (): PlayerRecord => ({ ...EMPTY_RECORD, ...read<PlayerRecord>("record") }),
   saveRecord: (value: PlayerRecord) => write("record", value),
 };

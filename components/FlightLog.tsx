@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Copy, House, Infinity as InfinityIcon, MessageCircle } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, Copy, House, Infinity as InfinityIcon, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { dayLabel, msUntilNextDay } from "@/lib/day";
 import type { Flight, PlayerRecord } from "@/lib/saves";
@@ -18,11 +18,14 @@ import { Examples } from "./ResultCard";
 
 interface Props {
   flight: Flight;
+  /** Today's Descent number. */
+  today: number;
   /** Whether shared results carry the game's address. */
   link: boolean;
   record: PlayerRecord;
   onHome: () => void;
   onEndless: () => void;
+  onPast: () => void;
 }
 
 export function Countdown() {
@@ -36,7 +39,7 @@ export function Countdown() {
   return <time suppressHydrationWarning>{parts.map((part) => String(part).padStart(2, "0")).join(":")}</time>;
 }
 
-export function FlightLog({ flight, link, record, onHome, onEndless }: Props) {
+export function FlightLog({ flight, today, link, record, onHome, onEndless, onPast }: Props) {
   const { state, results, standing } = flight;
   const daily = state.mode === "daily";
   const { tier: rank, line } = RANKS[rankIndex(state.score, state.played)];
@@ -75,12 +78,11 @@ export function FlightLog({ flight, link, record, onHome, onEndless }: Props) {
           <p className="rank">
             <TierIcon points={rank.points} size={60} />
             <strong>{rank.name}</strong>
-            {standing && <span>{`${standing.source === "estimate" ? "About top" : "Top"} ${Math.max(1, 100 - standing.percentile)}% today`}</span>}
           </p>
           <p className="line">{line}</p>
         </section>
 
-        {standing && <Curve standing={standing} score={state.score} />}
+        {standing && <Curve standing={standing} score={state.score} today={state.day === today} />}
         <Drops results={results.slice(-7)} />
 
         <div className="share">
@@ -114,7 +116,7 @@ export function FlightLog({ flight, link, record, onHome, onEndless }: Props) {
         <RankLadder score={state.score} rounds={state.played} daily={daily} />
 
         <footer className="log-foot">
-          {daily && (
+          {daily && state.day === today && (
             <dl className="stats">
               <div>
                 <dt>Streak</dt>
@@ -136,10 +138,16 @@ export function FlightLog({ flight, link, record, onHome, onEndless }: Props) {
               </div>
             </dl>
           )}
-          <button type="button" className="button plain wide" onClick={onEndless}>
-            <InfinityIcon size={20} />
-            {daily ? "Play Endless Flight" : "Fly again"}
-          </button>
+          <div className="more">
+            <button type="button" className="button plain" onClick={onEndless}>
+              <InfinityIcon size={20} />
+              {daily ? "Endless Flight" : "Fly again"}
+            </button>
+            <button type="button" className="button plain" onClick={onPast}>
+              <CalendarDays size={20} />
+              Past days
+            </button>
+          </div>
         </footer>
       </div>
     </main>

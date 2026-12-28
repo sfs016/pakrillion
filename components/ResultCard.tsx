@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TIERS, tierFor } from "@/lib/tiers";
 import type { RoundResult } from "@/lib/types";
@@ -42,8 +43,8 @@ export function ResultCard({ result, lifeRestored, last, token, onNext }: Props)
       <p className="said">
         {result.typed ? (
           <>
-            <q>{result.countedAs ?? result.typed}</q>{" "}
-            {result.quip ?? result.fact ?? (result.points ? `${tier.blurb}.` : "isn’t on our list.")}
+            <q>{result.countedAs ?? result.typed}</q>
+            <span>{result.quip ?? result.fact ?? (result.points ? `${tier.blurb}.` : "Not on our list.")}</span>
           </>
         ) : (
           "Time ran out."
@@ -60,9 +61,11 @@ export function ResultCard({ result, lifeRestored, last, token, onNext }: Props)
         </span>
       </p>
       <Examples result={result} />
-      <button ref={next} type="button" className="button gold wide" disabled={!ready} onClick={onNext}>
-        {last ? "See flight log" : "Next question"}
-      </button>
+      <div className="next">
+        <button ref={next} type="button" className="button gold wide" disabled={!ready} onClick={onNext}>
+          {last ? "See flight log" : "Next question"}
+        </button>
+      </div>
     </section>
   );
 }
@@ -97,7 +100,9 @@ export function Examples({ result, open = false }: { result: RoundResult; open?:
   if (open) return <div className="examples">{list}</div>;
   return (
     <details className="examples">
-      <summary>What else counted</summary>
+      <summary>
+        What else counted <ChevronDown size={16} aria-hidden="true" />
+      </summary>
       {list}
     </details>
   );
