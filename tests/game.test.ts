@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dailyPrompts } from "@/data/prompts";
-import { ROUND_MS } from "@/lib/config";
+import { READ_MS, ROUND_MS } from "@/lib/config";
 import { dayNumber, msUntilNextDay } from "@/lib/day";
 import { currentPrompt, gradeRound, nextRound, startSession } from "@/lib/server/game";
 import { CYCLE_DAYS, endlessPool, promptsForDay } from "@/lib/server/schedule";
@@ -95,7 +95,7 @@ describe("daily", () => {
   it("never sends answers with a question", async () => {
     const { token } = startSession("daily", NOW);
     const { round, prompt } = await open(token);
-    expect(Object.keys(round).sort()).toEqual(["category", "index", "promptId", "question", "remainingMs"]);
+    expect(Object.keys(round).sort()).toEqual(["category", "index", "promptId", "question", "readMs", "remainingMs"]);
     expect(JSON.stringify(round)).not.toContain(prompt.gems[0].fact);
   });
 });
@@ -104,17 +104,23 @@ describe("clock and cheating", () => {
   it("rejects an answer after the clock and its grace", async () => {
     const { token } = startSession("daily", NOW);
     const round = await open(token);
-    const late = await gradeRound({ token: round.token, answer: round.prompt.gems[0].name }, NOW + ROUND_MS + 5_000);
+    const late = await gradeRound({ token: round.token, answer: round.prompt.gems[0].name }, NOW + READ_MS + ROUND_MS + 5_000);
     expect(late).toMatchObject({ status: "done", result: { points: 0 } });
+  });
+
+  it("gives reading time before the clock starts", async () => {
+    const { token } = startSession("daily", NOW);
+    const { round } = await nextRound(token, NOW);
+    expect(round).toMatchObject({ readMs: READ_MS, remainingMs: READ_MS + ROUND_MS });
   });
 
   it("does not restart the clock when the page reloads", async () => {
     const { token } = startSession("daily", NOW);
     const round = await open(token);
     const again = await nextRound(round.token, NOW + 10_000);
-    expect(again.round.remainingMs).toBe(ROUND_MS - 10_000);
+    expect(again.round.remainingMs).toBe(READ_MS + ROUND_MS - 10_000);
     const reopened = await nextRound(token, NOW + 10_000);
-    expect(reopened.round.remainingMs).toBe(ROUND_MS - 10_000);
+    expect(reopened.round.remainingMs).toBe(READ_MS + ROUND_MS - 10_000);
   });
 
   it("grades a round only once", async () => {
@@ -143,7 +149,7 @@ describe("retry and suggestions", () => {
     const ask = (allowRetry: boolean, at: number) =>
       gradeRound({ token: round.token, answer: "zzzzqqqq", allowRetry }, at);
     expect((await ask(true, NOW + 5_000)).status).toBe("retry");
-    expect((await ask(true, NOW + ROUND_MS)).status).toBe("done");
+    expect((await ask(true, NOW + READ_MS + ROUND_MS)).status).toBe("done");
   });
 
   it("asks once, adds time once, and respects yes and no", async () => {
@@ -156,7 +162,7 @@ describe("retry and suggestions", () => {
       const round = await nextRound(seal({ ...session, day, played }), NOW);
       const asked = await gradeRound({ token: round.token, answer: "Peshwar" }, NOW + 20_000);
       if (asked.status !== "suggest") throw new Error("expected a suggestion");
-      expect(asked).toMatchObject({ suggestion: "Peshawar", remainingMs: 13_000 });
+      expect(asked).toMatchObject({ suggestion: "Peshawar", remainingMs: READ_MS + 13_000 });
       const graded = await gradeRound({ token: asked.token, answer: "Peshwar", confirm }, NOW + 27_000);
       expect(graded).toMatchObject({
         status: "done",

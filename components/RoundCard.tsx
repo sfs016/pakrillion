@@ -8,6 +8,8 @@ interface Props {
   round: PublicRound;
   /** performance.now() time when the clock runs out. */
   deadline: number;
+  /** performance.now() time when the clock starts. */
+  readUntil: number;
   busy: boolean;
   suggestion: string | null;
   /** Changes on each rejected try, to replay the shake. */
@@ -18,7 +20,7 @@ interface Props {
   onSecond: (secondsLeft: number) => void;
 }
 
-export function RoundCard({ round, deadline, busy, suggestion, notice, onSubmit, onConfirm, onTimeUp, onSecond }: Props) {
+export function RoundCard({ round, deadline, readUntil, busy, suggestion, notice, onSubmit, onConfirm, onTimeUp, onSecond }: Props) {
   const [answer, setAnswer] = useState("");
   const [left, setLeft] = useState(() => Math.max(0, deadline - performance.now()));
   const input = useRef<HTMLInputElement>(null);
@@ -57,13 +59,15 @@ export function RoundCard({ round, deadline, busy, suggestion, notice, onSubmit,
   }, [notice]);
 
   const urgent = left < 5_000;
+  const reading = Math.ceil((readUntil - performance.now()) / 1000);
+  const shown = reading > 0 ? Math.min(left, ROUND_MS) : left;
   return (
     <section className={`card round${urgent ? " urgent" : ""}`} aria-labelledby="question">
-      <div className="clock" role="timer" aria-label={`${Math.ceil(left / 1000)} seconds left`}>
+      <div className="clock" role="timer" aria-label={`${Math.ceil(shown / 1000)} seconds left`}>
         <div className="clock-bar">
           <span style={{ transform: `scaleX(${Math.min(1, left / ROUND_MS)})` }} />
         </div>
-        <output aria-hidden="true">{urgent ? (left / 1000).toFixed(1) : Math.ceil(left / 1000)}</output>
+        <output aria-hidden="true">{urgent ? (left / 1000).toFixed(1) : Math.ceil(shown / 1000)}</output>
       </div>
       <h2 id="question">{round.question}</h2>
       {suggestion ? (
@@ -109,7 +113,7 @@ export function RoundCard({ round, deadline, busy, suggestion, notice, onSubmit,
         </form>
       )}
       <p className="notice" role="status">
-        {!suggestion && notice?.text}
+        {!suggestion && (notice?.text ?? (reading > 0 && `The clock starts in ${reading}`))}
       </p>
     </section>
   );

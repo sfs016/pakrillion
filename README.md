@@ -1,6 +1,6 @@
 # Pakrillion
 
-A daily rare-answer trivia game for Pakistanis everywhere. You get a question and 25 seconds. Any right answer scores, but the fewer people who would think of it, the further you fly.
+A daily rare-answer trivia game for Pakistanis everywhere. You get a question, three seconds to read it and 25 to answer. Any right answer scores, but the fewer people who would think of it, the further you fly.
 
 - **The Daily Descent:** seven questions, the same for everyone. A new set starts at midnight in Pakistan.
 - **Endless Flight:** three lives. Every 250 points earns one back.

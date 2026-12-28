@@ -5,6 +5,7 @@ import {
   ENDLESS_METER,
   LATE_GRACE_MS,
   MAX_ANSWER_LENGTH,
+  READ_MS,
   ROUND_MS,
   ROUNDS_PER_DAY,
   SUGGEST_BONUS_MS,
@@ -81,7 +82,7 @@ export async function nextRound(token: unknown, now = Date.now()): Promise<NextR
   let current = token as string;
   if (session.startedAt === null) {
     if (await spendOnce(session.nonce)) {
-      session.startedAt = now;
+      session.startedAt = now + READ_MS;
       current = seal(session);
       await saveReply(session.nonce, current);
     } else {
@@ -102,6 +103,7 @@ export async function nextRound(token: unknown, now = Date.now()): Promise<NextR
       category: prompt.category,
       question: prompt.question,
       remainingMs: Math.max(0, remaining(session, now)),
+      readMs: Math.max(0, (session.startedAt ?? now) - now),
     },
   };
 }

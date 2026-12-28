@@ -37,7 +37,10 @@ export interface PublicRound {
   category: Category;
   question: string;
   /** Milliseconds left on the server's clock. */
+  /** Until the round ends, reading time included. */
   remainingMs: number;
+  /** Reading time left before the clock starts. */
+  readMs: number;
 }
 
 export interface RevealedGem {

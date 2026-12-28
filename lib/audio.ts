@@ -154,6 +154,17 @@ export class Sound {
     this.pluck(220, 0.09, 0.14, 0.12);
   }
 
+  /** The rush of air while the answer falls. */
+  fall(seconds: number): void {
+    this.swell(seconds, 0.7);
+  }
+
+  /** One tier line going by, a step higher each time. */
+  pass(tier: number): void {
+    this.pluck([294, 330, 392, 440, 494, 587][tier], 0, 0.18, 0.12);
+    this.na(0, 0.12);
+  }
+
   /** Bigger points, longer phrase: Raag Pahadi-ish notes over a tabla roll. */
   score(points: number): void {
     if (points === 0) {
@@ -161,7 +172,6 @@ export class Sound {
       this.pluck(147, 0.16, 0.42, 0.16, "sawtooth");
       return;
     }
-    this.swell(1.3 + points / 80, Math.min(1, 0.3 + points / 110));
     const scale = [392, 440, 494, 587, 659, 784, 880, 988, 1175];
     const notes = points >= 100 ? 9 : points >= 85 ? 6 : points >= 60 ? 5 : points >= 30 ? 3 : 2;
     const gap = 0.095;

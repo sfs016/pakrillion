@@ -9,7 +9,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="How to fly" onClose={onClose}>
       <p>
-        You get a question and 25 seconds. Type one answer. It has to be right, but the fewer people who’d think of it, the
+        You get a question, a moment to read it, then 25 seconds. Type one answer. It has to be right, but the fewer people who’d think of it, the
         further you glide.
       </p>
       <ul className="ladder">

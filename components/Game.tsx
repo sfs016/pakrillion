@@ -7,11 +7,12 @@ import { Sound } from "@/lib/audio";
 import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "@/lib/config";
 import { dayLabel, dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
-import { Scene } from "@/lib/scene/scene";
+import { fallSeconds, Scene } from "@/lib/scene/scene";
 import { metres } from "@/lib/share";
 import { tierFor } from "@/lib/tiers";
 import type { GradeResponse, Mode } from "@/lib/types";
 import { ZONES, type ZoneId } from "@/lib/zones";
+import { Fall } from "./Fall";
 import { Countdown, FlightLog } from "./FlightLog";
 import { Gauge } from "./Gauge";
 import { HelpSheet } from "./HelpSheet";
@@ -20,7 +21,7 @@ import { ResultCard } from "./ResultCard";
 import { RoundCard } from "./RoundCard";
 import { SettingsSheet } from "./SettingsSheet";
 
-type View = "home" | "round" | "result" | "log";
+type View = "home" | "round" | "fall" | "result" | "log";
 
 export function Game() {
   const [mounted, setMounted] = useState(false);
@@ -32,6 +33,9 @@ export function Game() {
   const [today, setToday] = useState<Flight | null>(null);
   const [day, setDay] = useState(1);
   const [deadline, setDeadline] = useState(0);
+  const [readUntil, setReadUntil] = useState(0);
+  /** The flight as it was before the answer now falling, so nothing gives the score away. */
+  const [before, setBefore] = useState<Flight | null>(null);
   const [busy, setBusy] = useState(false);
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
@@ -84,6 +88,10 @@ export function Game() {
     const full = window.innerHeight;
     const wide = window.innerWidth >= 900;
     scene.current?.resize();
+    if (view === "fall") {
+      scene.current?.setAnchor(wide ? 0.7 : 0.5, 0.62);
+      return;
+    }
     if (view === "home") {
       scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.42 : 0.5);
       return;
@@ -151,6 +159,7 @@ export function Game() {
       setNotice(null);
       setLifeRestored(false);
       setDeadline(performance.now() + next.round.remainingMs);
+      setReadUntil(performance.now() + next.round.readMs);
       keep({ ...current, token: next.token, state: next.state, round: next.round });
       setBusy(false);
       setView("round");
@@ -197,15 +206,6 @@ export function Game() {
       results: [...before.results, done.result].slice(before.state.mode === "daily" ? 0 : -12),
       standing: done.standing,
     };
-    scene.current?.descend(
-      before.state.score * METRES_PER_POINT,
-      done.state.score * METRES_PER_POINT,
-      done.result.points,
-    );
-    sound.current?.score(done.result.points);
-    if (done.lifeRestored) sound.current?.life();
-    if (done.result.points === 0) navigator.vibrate?.(60);
-    if (done.result.points === 100) navigator.vibrate?.([30, 40, 30, 40, 90]);
     setLifeRestored(done.lifeRestored);
     keep(next);
     if (done.state.over) {
@@ -216,7 +216,17 @@ export function Game() {
       setRecord(updated);
       saves.saveRecord(updated);
     }
-    setView("result");
+    const { points } = done.result;
+    setBefore(before);
+    setView("fall");
+    if (points > 0) sound.current?.fall(fallSeconds(points));
+    scene.current?.descend(before.state.score * METRES_PER_POINT, done.state.score * METRES_PER_POINT, points, () => {
+      sound.current?.score(points);
+      if (done.lifeRestored) sound.current?.life();
+      if (points === 0) navigator.vibrate?.(60);
+      if (points === 100) navigator.vibrate?.([30, 40, 30, 40, 90]);
+      setView("result");
+    });
   }
 
   async function answer(text: string | null, confirm?: boolean) {
@@ -277,7 +287,8 @@ export function Game() {
 
   const state = flight?.state;
   const lastResult = flight?.results[flight.results.length - 1];
-  const inFlight = (view === "round" || view === "result") && state;
+  const inFlight = (view === "round" || view === "fall" || view === "result") && state;
+  const shown = view === "fall" && before ? before : flight;
 
   return (
     <>
@@ -290,7 +301,7 @@ export function Game() {
         <div ref={stage} className={`stage at-${view}`}>
           <header className="top">
             {inFlight ? (
-              <Progress flight={flight!} onQuit={state!.mode === "endless" ? endEndless : view === "result" ? goHome : undefined} />
+              <Progress flight={shown!} onQuit={view === "fall" ? undefined : state!.mode === "endless" ? endEndless : view === "result" ? goHome : undefined} />
             ) : (
               <ZoneToggle zone={settings.zone} onChange={(zone) => changeSettings({ zone })} />
             )}
@@ -351,6 +362,7 @@ export function Game() {
                   key={`${flight.round.index}-${flight.round.promptId}`}
                   round={flight.round}
                   deadline={deadline}
+                  readUntil={readUntil}
                   busy={busy || Boolean(error)}
                   suggestion={suggestion}
                   notice={notice}
@@ -358,6 +370,15 @@ export function Game() {
                   onConfirm={(yes) => void answer(typed.current, yes)}
                   onTimeUp={(text) => void (suggestion ? answer(typed.current, true) : answer(text || null))}
                   onSecond={(left) => sound.current?.tick(left <= 3)}
+                />
+              )}
+              {view === "fall" && lastResult && lastResult.points > 0 && (
+                <Fall
+                  answer={lastResult.countedAs ?? lastResult.typed ?? ""}
+                  points={lastResult.points}
+                  progress={scene.current!.progress}
+                  onPass={(tier) => sound.current?.pass(tier)}
+                  onSkip={() => scene.current?.skip()}
                 />
               )}
               {view === "result" && lastResult && (
@@ -380,7 +401,7 @@ export function Game() {
                   }}
                 />
               )}
-              <Gauge zone={settings.zone} depth={state!.score * METRES_PER_POINT} endless={state!.mode === "endless"} />
+              <Gauge zone={settings.zone} depth={shown!.state.score * METRES_PER_POINT} endless={state!.mode === "endless"} />
             </main>
           )}
         </div>

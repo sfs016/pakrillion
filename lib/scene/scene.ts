@@ -20,6 +20,12 @@ interface Glide {
   start: number;
   length: number;
   points: number;
+  onLand: () => void;
+}
+
+/** Seconds an answer takes to fall. A steady speed, so rare answers build suspense. */
+export function fallSeconds(points: number): number {
+  return 0.8 + points / 36;
 }
 
 const CONFETTI = ["#ffc93d", "#ffffff", "#12b36b", "#e5386d", "#3aa7e0"];
@@ -111,22 +117,35 @@ export class Scene {
   }
 
   /** Glides down to a depth in metres. Endless flights loop past 7,000 m. */
-  descend(from: number, to: number, points: number): void {
+  descend(from: number, to: number, points: number, onLand: () => void): void {
     const loops = Math.floor(from / MAX_DEPTH) !== Math.floor(to / MAX_DEPTH) && to % MAX_DEPTH !== 0;
     if (this.still) {
       this.place(to);
+      onLand();
       return;
     }
     if (points === 0) {
       this.shake = 1;
+      onLand();
       return;
     }
     if (loops) this.wipe = 1;
     const start = loops ? 0 : this.wrap(from);
     this.depth = start;
-    this.glide = { from: start, to: this.wrap(to), start: this.time, length: 1.3 + points / 80, points };
-    this.burst(points);
+    this.glide = { from: start, to: this.wrap(to), start: this.time, length: fallSeconds(points), points, onLand };
   }
+
+  /** Ends the glide now. */
+  skip(): void {
+    if (this.glide) this.glide.start = this.time - this.glide.length;
+  }
+
+  /** How much of the current glide is done, 0 to 1. */
+  progress = (): number => {
+    if (!this.glide) return 1;
+    const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
+    return t - (Math.sin(t * Math.PI * 2) / (Math.PI * 2)) * 0.6;
+  };
 
   private wrap(depth: number): number {
     return depth > MAX_DEPTH ? depth % MAX_DEPTH : depth;
@@ -179,7 +198,7 @@ export class Scene {
 
     if (this.glide) {
       const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
-      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+      const eased = this.progress();
       this.depth = this.glide.from + (this.glide.to - this.glide.from) * eased;
       const cx = this.width * this.anchorXNow;
       const cy = this.height * this.anchorNow;
@@ -196,7 +215,12 @@ export class Scene {
           size: 5 + Math.random() * 9 * speed,
         });
       }
-      if (t >= 1) this.glide = null;
+      if (t >= 1) {
+        const { points, onLand } = this.glide;
+        this.glide = null;
+        this.burst(points);
+        onLand();
+      }
     }
 
     for (const spark of this.sparks) {

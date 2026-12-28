@@ -2,6 +2,8 @@
 export const SITE_URL = "https://pakrillion.com";
 export const ROUNDS_PER_DAY = 7;
 export const ROUND_MS = 25_000;
+/** Time to read the question before the clock starts. Answers already count. */
+export const READ_MS = 3_000;
 /** Allowance for a slow mobile connection before an answer counts as late. */
 export const LATE_GRACE_MS = 4_000;
 /** Extra time given once per round while the player decides on "Did you mean?" */
