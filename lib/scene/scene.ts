@@ -1,7 +1,7 @@
 import { MAX_DEPTH } from "../config";
 import type { ZoneId } from "../zones";
 import { drawPilot } from "./pilot";
-import { buildZone, TRAVEL, type Layer, type Zone } from "./zones";
+import { buildZone, GROUND, TRAVEL, type Layer, type Zone } from "./zones";
 
 interface Spark {
   x: number;
@@ -235,7 +235,10 @@ export class Scene {
     const sway = this.glide ? Math.sin((this.time - this.glide.start) * 2.6) : 0;
     const bank = sway * speed + Math.sin(this.time * 0.7) * 0.16 + Math.sin(this.time * 34) * this.shake * 0.25;
     const x = w * this.anchorXNow + Math.sin(this.time * 0.7) * 4 + sway * speed * w * 0.1;
-    const y = Math.round(h * this.anchorNow + Math.sin(this.time * 1.3) * 2 + speed * 5);
+    const hover = h * this.anchorNow + Math.sin(this.time * 1.3) * 2 + speed * 5;
+    // The last stretch brings the pilot's boots down to the ground.
+    const near = Math.min(1, Math.max(0, (this.depth - 6_200) / 800)) ** 2;
+    const y = Math.round(hover + (h * GROUND - 11 - hover) * near);
 
     for (const spark of this.sparks) {
       if (spark.colour !== "trail") continue;

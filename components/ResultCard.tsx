@@ -66,7 +66,7 @@ export function ResultCard({ result, lifeRestored, last, onReport, onNext }: Pro
       <p className="gem">
         <TierIcon points={100} size={24} />
         <span>
-          <strong>{result.revealedGem.name}</strong> {result.points === 100 ? "was the other one. " : "was worth 100. "}
+          <strong>{result.revealedGem.name}</strong> {result.points === 100 ? "was the other 100. " : "was worth 100. "}
           {result.revealedGem.fact}
         </span>
       </p>

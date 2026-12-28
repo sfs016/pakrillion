@@ -15,7 +15,7 @@ export function Curve({ standing, score }: { standing: Standing; score: number }
         </strong>
         <small>
           {estimated
-            ? "This is our estimate. Real players take over once 100 people have landed today."
+            ? "This is our estimate, not real scores. Those take over when enough people play."
             : `From ${standing.players.toLocaleString("en-GB")} flights so far today.`}
         </small>
       </figcaption>

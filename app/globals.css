@@ -1,3 +1,13 @@
+/* Pixelify's 2 and 5 look alike at a glance, so numbers get clearer digits. */
+@font-face {
+  font-family: "Pixel Digits";
+  src: url("./fonts/silkscreen-digits.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400 700;
+  unicode-range: U+2B-2C, U+2E, U+30-39;
+  size-adjust: 80%;
+}
+
 :root {
   --ink: #042418;
   --deep: #053524;
@@ -9,7 +19,7 @@
   --gold-dark: #b87510;
   --rose: #ff8d7a;
   --visible: 100dvh;
-  --pixel: "Pixelify Sans", ui-monospace, monospace;
+  --pixel: "Pixel Digits", "Pixelify Sans", ui-monospace, monospace;
   --text: "Outfit Variable", system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -32,6 +42,7 @@ body {
   font-size: 1rem;
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
+  font-variant-ligatures: no-common-ligatures;
 }
 
 button,
@@ -600,6 +611,10 @@ button {
   height: min(27vh, 230px);
 }
 
+.result ~ .gauge {
+  height: min(16vh, 230px);
+}
+
 .round ~ .gauge {
   height: clamp(90px, calc(var(--visible) - 330px), 260px);
 }
@@ -866,7 +881,8 @@ button {
 .total h1 {
   margin-top: 8px;
   font-family: var(--pixel);
-  font-size: clamp(4rem, 21vw, 6.4rem);
+  font-size: clamp(3.8rem, 20vw, 6.4rem);
+  white-space: nowrap;
   font-weight: 700;
   line-height: 0.95;
   text-shadow:
@@ -1087,6 +1103,7 @@ button {
   }
 
   .gauge,
+  .result ~ .gauge,
   .round ~ .gauge {
     top: 110px;
     right: 210px;
@@ -1170,4 +1187,32 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }
+}
+
+/* Small phones: keep two-up buttons on one line. */
+@media (max-width: 380px) {
+  .more .button,
+  .suggest .button {
+    padding-inline: 0.4rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}
+
+/* 404 */
+.lost {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+
+.lost h1 {
+  margin: 0;
+  color: var(--gold);
+  font-family: var(--pixel);
+  font-size: 2.2rem;
 }

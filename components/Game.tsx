@@ -287,7 +287,7 @@ export function Game() {
       {view === "log" && flight ? (
         <FlightLog flight={flight} zone={settings.zone} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
       ) : (
-        <div ref={stage} className={`stage ${view}`}>
+        <div ref={stage} className={`stage at-${view}`}>
           <header className="top">
             {inFlight ? (
               <Progress flight={flight!} onQuit={state!.mode === "endless" ? endEndless : view === "result" ? goHome : undefined} />

@@ -30,8 +30,8 @@ export const ZONES: Record<ZoneId, ZoneInfo> = {
     landmarks: [
       { at: 0, name: "Above the clouds" },
       { at: 1_000, name: "Kite country" },
-      { at: 2_500, name: "Minar-e-Pakistan" },
-      { at: 4_000, name: "Top balcony" },
+      { at: 2_000, name: "Minar’s dome" },
+      { at: 3_500, name: "The balconies" },
       { at: 5_000, name: "Badshahi Mosque" },
       { at: 6_000, name: "The petals" },
       { at: 7_000, name: "Iqbal Park" },

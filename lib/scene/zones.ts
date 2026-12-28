@@ -1,6 +1,9 @@
 import type { ZoneId } from "../zones";
 import { bayer, cloud, gradient, hash, hex, line, makeCanvas, noise, paint, sprite, type RGB } from "./raster";
 
+/** Where the ground line sits on screen once the pilot has landed. */
+export const GROUND = 0.86;
+
 /** Logical pixels the camera travels between 0 m and 7,000 m. */
 export const TRAVEL = 900;
 
@@ -62,7 +65,7 @@ function ridge(w: number, h: number, seed: number, rough: number, snowLine: numb
 }
 
 function buildK2(w: number, h: number): Zone {
-  const ground = Math.round(h * 0.86);
+  const ground = Math.round(h * GROUND);
   const wide = w / 130;
 
   // K2 itself: a steep pyramid, sunlit on the left and blue in the shade.
@@ -186,8 +189,7 @@ function buildK2(w: number, h: number): Zone {
   puff(330, 0.62, 84, 0.95, 5, 1.1);
   puff(470, 0.2, 60, 1.1, 6, -1.5);
   puff(640, 0.6, 52, 1, 7, 1.3);
-  const seaH = 46;
-  const sea: Layer = { image: cloudSea(w, seaH + 60), x: 0, y: h * 0.84, speed: 0.62 };
+  const sea: Layer = { image: cloudSea(w, 150, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.84, speed: 0.62 };
 
   return {
     sky: skyLayer(w, h, 0.12, ["#1b2f73", "#2f5fb0", "#5c9fd9", "#a8d6ea", "#ffe9c4", "#ffcfa3"], 0.006),
@@ -205,17 +207,15 @@ function buildK2(w: number, h: number): Zone {
   };
 }
 
-/** The bank of cloud that K2 pokes out of on the title screen. */
-function cloudSea(w: number, h: number): HTMLCanvasElement {
+/** The bank of cloud that each landmark pokes out of on the title screen. */
+function cloudSea(w: number, h: number, colours: string[]): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(w, h);
-  const top = hex("#ffffff");
-  const mid = hex("#dfeafb");
-  const low = hex("#b9ccf0");
+  const [top, mid, low] = colours.map(hex);
   const edge = (x: number) => 9 + Math.abs(Math.sin(x / 11 + 1)) * -6 + Math.abs(Math.sin(x / 6.3)) * -3 + noise(x / 20, 0, 77) * 12;
   paint(ctx, w, h, (x, y) => {
     const e = edge(x);
     if (y < e) return null;
-    const fade = (y - 34) / (h - 34);
+    const fade = (y - h * 0.6) / (h * 0.4);
     if (fade > bayer(x, y)) return null;
     const t = (y - e) / 26 + (noise(x / 9, y / 4, 78) - 0.5) * 0.7;
     return t < 0.18 ? top : t < 0.62 ? mid : low;
@@ -224,11 +224,18 @@ function cloudSea(w: number, h: number): HTMLCanvasElement {
 }
 
 function buildLahore(w: number, h: number): Zone {
-  const ground = Math.round(h * 0.86);
+  const ground = Math.round(h * GROUND);
 
   // Old city skyline with lit windows.
   const cityH = 74;
-  const [city, cc] = makeCanvas(w, cityH);
+  // Dark streets below the skyline, seen until the park rises to cover them.
+  const [city, cc] = makeCanvas(w, cityH + 140);
+  cc.fillStyle = "#1d1140";
+  cc.fillRect(0, cityH, w, 140);
+  cc.fillStyle = "#ffc861";
+  for (let i = 0; i < w; i++) {
+    if (hash(i, 9, 46) > 0.5) cc.fillRect(i, cityH + 4 + Math.floor(hash(i, 8, 46) * 130), 1, 1);
+  }
   for (const [row, tint, lamp] of [
     [0, "#3b2460", "#d98a4e"],
     [1, "#2a1a4c", "#ffc861"],
@@ -392,16 +399,21 @@ function buildLahore(w: number, h: number): Zone {
     return null;
   });
 
-  const minarX = Math.round(w > 220 ? w * 0.63 : w * 0.66 - minarW / 2);
+  // The tower's tip shows from the start, and its base lands with the pilot.
+  const minarX = Math.round(w * (w > 220 ? 0.6 : 0.8) - minarW / 2);
+  const minarStart = h * (w > 220 ? 0.62 : 0.6);
+  const minarSpeed = (minarStart - (ground + 4 - minarH)) / TRAVEL;
+  const sea: Layer = { image: cloudSea(w, 150, ["#ffc3bd", "#b06db0", "#5f3d90"]), x: 0, y: h * 0.86, speed: 0.6 };
   return {
-    sky: skyLayer(w, h, 0.14, ["#0d0a30", "#1e1452", "#47217a", "#8c3486", "#e0605f", "#ffae5c"], 0.02),
+    sky: skyLayer(w, h, 0.14, ["#0d0a30", "#1e1452", "#47217a", "#8c3486", "#e0605f", "#ffae5c"], 0.011),
     skySpeed: 0.14,
     back: [
-      { image: moon, x: w * 0.12, y: h * 0.4, speed: 0.1 },
-      { image: city, x: 0, y: grounded(ground + 2, cityH, 0.3), speed: 0.3 },
-      { image: mosque, x: w > 220 ? w * 0.1 : -26, y: grounded(ground + 2, mh, 0.42), speed: 0.42 },
+      { image: moon, x: w > 220 ? w * 0.5 : w * 0.1, y: h * (w > 220 ? 0.14 : 0.36), speed: 0.1 },
+      { image: city, x: 0, y: grounded(ground + 2, cityH, 0.12), speed: 0.12 },
+      { image: mosque, x: w > 220 ? w * 0.1 : -26, y: grounded(ground + 2, mh, 0.16), speed: 0.16 },
+      { image: minar, x: minarX, y: minarStart, speed: minarSpeed },
+      sea,
       ...clouds.slice(0, 3),
-      { image: minar, x: minarX, y: grounded(ground + 4, minarH, 0.62), speed: 0.62 },
       { image: park, x: 0, y: ground - 22 + TRAVEL, speed: 1 },
       ...kites.filter((_, i) => i % 3 !== 0),
     ],
