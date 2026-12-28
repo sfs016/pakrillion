@@ -47,6 +47,28 @@ export async function spendOnce(nonce: string): Promise<boolean> {
   return rows === null || rows[0] === "OK";
 }
 
+const replies = new Map<string, string>();
+
+/**
+ * Remembers the reply to a spent token, so a phone that lost signal can ask
+ * again and get the same reply instead of losing its round.
+ */
+export async function saveReply(nonce: string, reply: unknown): Promise<void> {
+  const text = JSON.stringify(reply);
+  if (replies.size > 5_000) replies.clear();
+  replies.set(nonce, text);
+  await pipeline([["SET", `reply:${nonce}`, text, "EX", 600]]);
+}
+
+export async function readReply<T>(nonce: string): Promise<T | null> {
+  let text = replies.get(nonce) ?? null;
+  if (!text) {
+    const rows = await pipeline([["GET", `reply:${nonce}`]]);
+    if (rows && typeof rows[0] === "string") text = rows[0];
+  }
+  return text ? (JSON.parse(text) as T) : null;
+}
+
 const hits = new Map<string, { count: number; until: number }>();
 
 /** A simple per-instance brake on scripts; a person never gets near it. */

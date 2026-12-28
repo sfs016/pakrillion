@@ -23,7 +23,7 @@ import { judge } from "./judge";
 import { matchAnswer, type Candidate } from "./match";
 import { endlessPrompt, promptsForDay, seededRandom, shuffle } from "./schedule";
 import { standingFor } from "./standing";
-import { recordAnswer, spendOnce } from "./store";
+import { readReply, recordAnswer, saveReply, spendOnce } from "./store";
 import { seal, unseal, type Session } from "./token";
 
 export class GameError extends Error {
@@ -77,12 +77,20 @@ function remaining(session: Session, now: number): number {
 
 /** Shows the next prompt and starts its clock, or picks up one already running. */
 export async function nextRound(token: unknown, now = Date.now()): Promise<NextResponse> {
-  const session = open(token);
+  let session = open(token);
   let current = token as string;
   if (session.startedAt === null) {
-    if (!(await spendOnce(session.nonce))) throw new GameError("That round was already opened.", 409);
-    session.startedAt = now;
-    current = seal(session);
+    if (await spendOnce(session.nonce)) {
+      session.startedAt = now;
+      current = seal(session);
+      await saveReply(session.nonce, current);
+    } else {
+      // Asked twice: hand back the round already running, clock and all.
+      const running = await readReply<string>(session.nonce);
+      if (!running) throw new GameError("That round was already opened.", 409);
+      current = running;
+      session = open(running);
+    }
   }
   const prompt = currentPrompt(session);
   return {
@@ -163,7 +171,11 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
     }
   }
 
-  if (!(await spendOnce(session.nonce))) throw new GameError("That round was already answered.", 409);
+  if (!(await spendOnce(session.nonce))) {
+    const earlier = await readReply<GradeResponse & { status: "done" }>(session.nonce);
+    if (earlier && earlier.result.typed === (typed || null)) return earlier;
+    throw new GameError("That round was already answered.", 409);
+  }
 
   const points = found?.points ?? 0;
   const updated: Session = {
@@ -199,7 +211,7 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
   ]);
   const missedGem = prompt.gems.find((gem) => gem.name !== found?.name) ?? prompt.gems[0];
 
-  return {
+  const reply: GradeResponse = {
     status: "done",
     token: seal(updated),
     state: publicState(updated),
@@ -218,4 +230,6 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
       rarityPercent,
     },
   };
+  await saveReply(session.nonce, reply);
+  return reply;
 }

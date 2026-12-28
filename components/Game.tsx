@@ -1,0 +1,457 @@
+"use client";
+
+import { Heart, HeartCrack, Settings2, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, ApiError } from "@/lib/api";
+import { Sound } from "@/lib/audio";
+import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "@/lib/config";
+import { dayLabel, dayNumber } from "@/lib/day";
+import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
+import { Scene } from "@/lib/scene/scene";
+import { metres } from "@/lib/share";
+import { tierFor } from "@/lib/tiers";
+import type { GradeResponse, Mode } from "@/lib/types";
+import { ZONES, type ZoneId } from "@/lib/zones";
+import { Countdown, FlightLog } from "./FlightLog";
+import { Gauge } from "./Gauge";
+import { HelpSheet } from "./HelpSheet";
+import { PixelIcon } from "./PixelIcon";
+import { ResultCard } from "./ResultCard";
+import { RoundCard } from "./RoundCard";
+import { SettingsSheet } from "./SettingsSheet";
+
+type View = "home" | "round" | "result" | "log";
+
+export function Game() {
+  const [mounted, setMounted] = useState(false);
+  const [view, setView] = useState<View>("home");
+  const [sheet, setSheet] = useState<"help" | "settings" | null>(null);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [record, setRecord] = useState<PlayerRecord>(EMPTY_RECORD);
+  const [flight, setFlight] = useState<Flight | null>(null);
+  const [today, setToday] = useState<Flight | null>(null);
+  const [day, setDay] = useState(1);
+  const [deadline, setDeadline] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [suggestion, setSuggestion] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
+  const [lifeRestored, setLifeRestored] = useState(false);
+  const [error, setError] = useState<{ text: string; retry?: () => void; restart?: boolean } | null>(null);
+
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const sound = useRef<Sound | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const keyboardKeeper = useRef<HTMLInputElement>(null);
+  const typed = useRef("");
+  const lastPrompt = useRef("");
+
+  // First paint: load saves, build the scene.
+  useEffect(() => {
+    const loaded = saves.settings();
+    const now = dayNumber();
+    setSettings(loaded);
+    setRecord(saves.record());
+    setDay(now);
+    setToday(saves.daily(now));
+    sound.current = new Sound(loaded.muted);
+    const built = new Scene(canvas.current!);
+    built.setZone(loaded.zone);
+    scene.current = built;
+    setMounted(true);
+    return () => built.destroy();
+  }, []);
+
+  // A tab left open past midnight gets the new Descent.
+  useEffect(() => {
+    const check = () => {
+      const now = dayNumber();
+      if (now !== day) {
+        setDay(now);
+        setToday(saves.daily(now));
+      }
+    };
+    const timer = setInterval(check, 15_000);
+    return () => clearInterval(timer);
+  }, [day]);
+
+  // Keep the pilot in the open space that the cards and the keyboard leave.
+  const layout = useCallback(() => {
+    const viewport = window.visualViewport;
+    const visible = viewport?.height ?? window.innerHeight;
+    document.documentElement.style.setProperty("--visible", `${visible}px`);
+    if (viewport && viewport.offsetTop > 0) window.scrollTo(0, 0);
+    const full = window.innerHeight;
+    const wide = window.innerWidth >= 900;
+    scene.current?.resize();
+    if (view === "home") {
+      scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.42 : 0.5);
+      return;
+    }
+    if (wide) {
+      scene.current?.setAnchor(0.7, 0.5);
+      return;
+    }
+    const card = stage.current?.querySelector(".card")?.getBoundingClientRect();
+    const top = card ? card.bottom : visible * 0.4;
+    const middle = Math.min((top + visible) / 2 + 24, visible - 40);
+    scene.current?.setAnchor(0.5, Math.max(0.3, middle / full));
+  }, [view]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    layout();
+    const observer = new ResizeObserver(layout);
+    const card = stage.current?.querySelector(".card");
+    if (card) observer.observe(card);
+    window.addEventListener("resize", layout);
+    window.visualViewport?.addEventListener("resize", layout);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", layout);
+      window.visualViewport?.removeEventListener("resize", layout);
+    };
+  }, [mounted, layout, view]);
+
+  function changeSettings(next: Partial<Settings>) {
+    const merged = { ...settings, ...next };
+    setSettings(merged);
+    saves.saveSettings(merged);
+    sound.current?.unlock();
+    sound.current?.setMuted(merged.muted);
+    sound.current?.click();
+    scene.current?.setZone(merged.zone);
+  }
+
+  function keep(next: Flight) {
+    setFlight(next);
+    if (next.state.mode === "daily") {
+      saves.saveDaily(next);
+      if (next.state.day === dayNumber()) setToday(next);
+    }
+  }
+
+  function fail(cause: unknown, retry: () => void, mode: Mode) {
+    setBusy(false);
+    const lost = cause instanceof ApiError && (cause.status === 409 || cause.status === 400);
+    setError({
+      text: cause instanceof Error ? cause.message : "Something went wrong.",
+      retry: lost ? undefined : retry,
+      restart: lost && mode === "daily",
+    });
+  }
+
+  async function openRound(current: Flight) {
+    setError(null);
+    setBusy(true);
+    try {
+      const next = await api.next(current.token);
+      typed.current = "";
+      setSuggestion(null);
+      setNotice(null);
+      setLifeRestored(false);
+      setDeadline(performance.now() + next.round.remainingMs);
+      keep({ ...current, token: next.token, state: next.state, round: next.round });
+      setBusy(false);
+      setView("round");
+    } catch (cause) {
+      fail(cause, () => void openRound(current), current.state.mode);
+    }
+  }
+
+  async function takeOff(mode: Mode) {
+    if (busy) return;
+    sound.current?.unlock();
+    setError(null);
+    if (mode === "daily" && today) {
+      setFlight(today);
+      scene.current?.place(today.state.score * METRES_PER_POINT);
+      if (today.state.over) {
+        setView("log");
+        return;
+      }
+      keyboardKeeper.current?.focus({ preventScroll: true });
+      await openRound(today);
+      return;
+    }
+    keyboardKeeper.current?.focus({ preventScroll: true });
+    setBusy(true);
+    try {
+      const started = await api.start(mode);
+      const fresh: Flight = { ...started, round: null, results: [], standing: null };
+      scene.current?.place(0);
+      sound.current?.jump();
+      await openRound(fresh);
+    } catch (cause) {
+      fail(cause, () => void takeOff(mode), mode);
+    }
+  }
+
+  function land(done: Extract<GradeResponse, { status: "done" }>, before: Flight) {
+    lastPrompt.current = before.round?.promptId ?? "";
+    const next: Flight = {
+      token: done.token,
+      state: done.state,
+      round: null,
+      // Endless flights can be long; the log only shows the latest rounds.
+      results: [...before.results, done.result].slice(before.state.mode === "daily" ? 0 : -12),
+      standing: done.standing,
+    };
+    scene.current?.descend(
+      before.state.score * METRES_PER_POINT,
+      done.state.score * METRES_PER_POINT,
+      done.result.points,
+    );
+    sound.current?.score(done.result.points);
+    if (done.lifeRestored) sound.current?.life();
+    if (done.result.points === 0) navigator.vibrate?.(60);
+    if (done.result.points === 100) navigator.vibrate?.([30, 40, 30, 40, 90]);
+    setLifeRestored(done.lifeRestored);
+    keep(next);
+    if (done.state.over) {
+      const updated =
+        done.state.mode === "daily"
+          ? withDaily(record, done.state.day, done.state.score)
+          : { ...record, bestEndless: Math.max(record.bestEndless, done.state.score) };
+      setRecord(updated);
+      saves.saveRecord(updated);
+    }
+    setView("result");
+  }
+
+  async function answer(text: string | null, confirm?: boolean) {
+    if (!flight || busy) return;
+    typed.current = text ?? "";
+    setBusy(true);
+    setError(null);
+    try {
+      const reply = await api.grade({ token: flight.token, answer: text, confirm, allowRetry: settings.retry });
+      if (reply.status === "retry") {
+        sound.current?.retry();
+        setNotice((old) => ({ id: (old?.id ?? 0) + 1, text: reply.message }));
+        setSuggestion(null);
+      } else if (reply.status === "suggest") {
+        sound.current?.suggest();
+        setDeadline(performance.now() + reply.remainingMs);
+        setSuggestion(reply.suggestion);
+        keep({ ...flight, token: reply.token });
+      } else {
+        land(reply, flight);
+      }
+      setBusy(false);
+    } catch (cause) {
+      fail(cause, () => void answer(text, confirm), flight.state.mode);
+    }
+  }
+
+  /** Leaving an Endless flight early still counts what you flew. */
+  function endEndless() {
+    if (!flight || flight.results.length === 0) {
+      goHome();
+      return;
+    }
+    const updated = { ...record, bestEndless: Math.max(record.bestEndless, flight.state.score) };
+    setRecord(updated);
+    saves.saveRecord(updated);
+    openLog();
+  }
+
+  function goHome() {
+    setView("home");
+    setFlight(null);
+    setError(null);
+    scene.current?.place(0);
+  }
+
+  function openLog() {
+    sound.current?.landing();
+    setView("log");
+  }
+
+  function restartDaily() {
+    saves.clearDaily();
+    setToday(null);
+    setError(null);
+    goHome();
+  }
+
+  const state = flight?.state;
+  const lastResult = flight?.results[flight.results.length - 1];
+  const inFlight = (view === "round" || view === "result") && state;
+
+  return (
+    <>
+      <canvas ref={canvas} className="sky" aria-hidden="true" />
+      <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
+
+      {view === "log" && flight ? (
+        <FlightLog flight={flight} zone={settings.zone} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+      ) : (
+        <div ref={stage} className={`stage ${view}`}>
+          <header className="top">
+            {inFlight ? (
+              <Progress flight={flight!} onQuit={state!.mode === "endless" ? endEndless : view === "result" ? goHome : undefined} />
+            ) : (
+              <ZoneToggle zone={settings.zone} onChange={(zone) => changeSettings({ zone })} />
+            )}
+            <div className="tools">
+              <button type="button" className="icon-button" onClick={() => changeSettings({ muted: !settings.muted })} aria-label={settings.muted ? "Turn sound on" : "Mute"}>
+                {settings.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+              </button>
+              {!inFlight && (
+                <button type="button" className="icon-button" onClick={() => setSheet("settings")} aria-label="Settings">
+                  <Settings2 size={20} />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {view === "home" && (
+            <main className="home">
+              <div className="title">
+                <h1>
+                  <span lang="ur" className="nastaliq" aria-hidden="true">
+                    پاکریلین
+                  </span>
+                  Pakrillion
+                </h1>
+                <p>The Daily Descent</p>
+              </div>
+              <div className="launch">
+                <p className="pitch">Seven questions. The rarer your answer, the further you fly.</p>
+                <button type="button" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
+                  {busy ? "Opening the hatch" : today?.state.over ? "See today’s flight log" : today ? "Resume today’s descent" : "Jump"}
+                </button>
+                <p className="when">
+                  {mounted &&
+                    (today?.state.over ? (
+                      <>
+                        You flew {metres(today.state.score)} m. Next Descent in <Countdown />
+                      </>
+                    ) : (
+                      `Descent #${day}, ${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`
+                    ))}
+                </p>
+                <div className="more">
+                  <button type="button" className="button plain" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
+                    Endless Flight
+                  </button>
+                  <button type="button" className="button plain" onClick={() => setSheet("help")}>
+                    How to play
+                  </button>
+                </div>
+              </div>
+            </main>
+          )}
+
+          {inFlight && (
+            <main className="flight">
+              {view === "round" && flight?.round && (
+                <RoundCard
+                  key={`${flight.round.index}-${flight.round.promptId}`}
+                  round={flight.round}
+                  deadline={deadline}
+                  busy={busy || Boolean(error)}
+                  suggestion={suggestion}
+                  notice={notice}
+                  onSubmit={(text) => void answer(text)}
+                  onConfirm={(yes) => void answer(typed.current, yes)}
+                  onTimeUp={(text) => void (suggestion ? answer(typed.current, true) : answer(text || null))}
+                  onSecond={(left) => sound.current?.tick(left <= 3)}
+                />
+              )}
+              {view === "result" && lastResult && (
+                <ResultCard
+                  key={lastResult.index}
+                  result={lastResult}
+                  lifeRestored={lifeRestored}
+                  last={state!.over}
+                  onReport={() => {
+                    if (lastResult.typed) void api.report(lastPrompt.current, lastResult.typed).catch(() => {});
+                  }}
+                  onNext={() => {
+                    if (busy) return;
+                    if (state!.over) {
+                      openLog();
+                      return;
+                    }
+                    keyboardKeeper.current?.focus({ preventScroll: true });
+                    void openRound(flight!);
+                  }}
+                />
+              )}
+              <Gauge zone={settings.zone} depth={state!.score * METRES_PER_POINT} endless={state!.mode === "endless"} />
+            </main>
+          )}
+        </div>
+      )}
+
+      {error && (
+        <div className="error" role="alert">
+          <p>{error.text}</p>
+          {error.retry && (
+            <button type="button" className="button gold" onClick={error.retry}>
+              Try again
+            </button>
+          )}
+          {error.restart && (
+            <button type="button" className="button gold" onClick={restartDaily}>
+              Restart today’s descent
+            </button>
+          )}
+          <button type="button" className="button plain" onClick={goHome}>
+            Home
+          </button>
+        </div>
+      )}
+      {sheet === "help" && <HelpSheet onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <SettingsSheet settings={settings} record={record} onChange={changeSettings} onClose={() => setSheet(null)} />}
+    </>
+  );
+}
+
+function ZoneToggle({ zone, onChange }: { zone: ZoneId; onChange: (zone: ZoneId) => void }) {
+  return (
+    <div className="zone-toggle" role="group" aria-label="Drop zone">
+      {(Object.keys(ZONES) as ZoneId[]).map((id) => (
+        <button key={id} type="button" aria-pressed={zone === id} onClick={() => onChange(id)} title={ZONES[id].name}>
+          <PixelIcon name={id} size={24} />
+          {ZONES[id].short}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
+  const { state, results } = flight;
+  return (
+    <div className="progress">
+      {onQuit && (
+        <button type="button" className="icon-button" onClick={onQuit} aria-label={state.mode === "endless" ? "End this flight" : "Home"}>
+          <X size={20} />
+        </button>
+      )}
+      {state.mode === "daily" ? (
+        <ol className="pips" aria-label={`Round ${Math.min(ROUNDS_PER_DAY, state.played + 1)} of ${ROUNDS_PER_DAY}`}>
+          {Array.from({ length: ROUNDS_PER_DAY }, (_, index) => (
+            <li
+              key={index}
+              className={index === state.played && flight.round ? "now" : undefined}
+              style={results[index] ? { background: tierFor(results[index].points).color } : undefined}
+            />
+          ))}
+        </ol>
+      ) : (
+        <div className="lives" aria-label={`${state.lives} of ${ENDLESS_LIVES} lives, ${state.meter} of ${ENDLESS_METER} points towards the next`}>
+          {Array.from({ length: ENDLESS_LIVES }, (_, index) =>
+            index < state.lives ? <Heart key={index} size={20} fill="currentColor" /> : <HeartCrack key={index} size={20} className="gone" />,
+          )}
+          <span className="meter">
+            <i style={{ width: `${(state.meter / ENDLESS_METER) * 100}%` }} />
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

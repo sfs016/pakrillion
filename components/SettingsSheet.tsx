@@ -1,0 +1,63 @@
+"use client";
+
+import type { PlayerRecord, Settings } from "@/lib/saves";
+import { metres } from "@/lib/share";
+import { ZONES, type ZoneId } from "@/lib/zones";
+import { PixelIcon } from "./PixelIcon";
+import { Sheet } from "./Sheet";
+
+interface Props {
+  settings: Settings;
+  record: PlayerRecord;
+  onChange: (next: Partial<Settings>) => void;
+  onClose: () => void;
+}
+
+export function SettingsSheet({ settings, record, onChange, onClose }: Props) {
+  return (
+    <Sheet title="Settings" onClose={onClose}>
+      <fieldset className="zones">
+        <legend>Drop zone</legend>
+        {(Object.keys(ZONES) as ZoneId[]).map((id) => (
+          <label key={id} className={settings.zone === id ? "on" : undefined}>
+            <input type="radio" name="zone" checked={settings.zone === id} onChange={() => onChange({ zone: id })} />
+            <PixelIcon name={id} size={40} />
+            {ZONES[id].name}
+          </label>
+        ))}
+      </fieldset>
+      <label className="switch">
+        <span>
+          <strong>Allow retry on unrecognised answers</strong>
+          <small>If we don’t know your answer, try another while the clock runs.</small>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.retry} onChange={(event) => onChange({ retry: event.target.checked })} />
+      </label>
+      <label className="switch">
+        <span>
+          <strong>Sound</strong>
+          <small>Wind, tabla and the odd buzzer.</small>
+        </span>
+        <input type="checkbox" role="switch" checked={!settings.muted} onChange={(event) => onChange({ muted: !event.target.checked })} />
+      </label>
+      <dl className="stats">
+        <div>
+          <dt>Day streak</dt>
+          <dd>{record.streak}</dd>
+        </div>
+        <div>
+          <dt>Best streak</dt>
+          <dd>{record.bestStreak}</dd>
+        </div>
+        <div>
+          <dt>Best Daily</dt>
+          <dd>{metres(record.bestDaily)} m</dd>
+        </div>
+        <div>
+          <dt>Best Endless</dt>
+          <dd>{metres(record.bestEndless)} m</dd>
+        </div>
+      </dl>
+    </Sheet>
+  );
+}

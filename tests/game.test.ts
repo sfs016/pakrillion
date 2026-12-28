@@ -113,13 +113,16 @@ describe("clock and cheating", () => {
     const round = await open(token);
     const again = await nextRound(round.token, NOW + 10_000);
     expect(again.round.remainingMs).toBe(ROUND_MS - 10_000);
-    await expect(nextRound(token, NOW + 10_000)).rejects.toThrow(/already opened/);
+    const reopened = await nextRound(token, NOW + 10_000);
+    expect(reopened.round.remainingMs).toBe(ROUND_MS - 10_000);
   });
 
   it("grades a round only once", async () => {
     const { token } = startSession("daily", NOW);
     const round = await open(token);
-    await gradeRound({ token: round.token, answer: "zzzzqqqq" }, NOW);
+    const first = await gradeRound({ token: round.token, answer: "zzzzqqqq" }, NOW);
+    // The same request again, after a dropped connection, gets the same reply.
+    expect(await gradeRound({ token: round.token, answer: "zzzzqqqq" }, NOW)).toEqual(first);
     await expect(gradeRound({ token: round.token, answer: round.prompt.gems[0].name }, NOW)).rejects.toThrow(
       /already answered/,
     );
