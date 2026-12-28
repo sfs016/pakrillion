@@ -48,8 +48,15 @@ export interface RevealedGem {
   fact: string;
 }
 
+/** How many players of the same Descent gave the same answer, this one included. */
+export interface Crowd {
+  same: number;
+  players: number;
+}
+
 export interface RoundResult {
   index: number;
+  promptId: string;
   question: string;
   /** What the player typed, or null on a timeout. */
   typed: string | null;
@@ -64,6 +71,10 @@ export interface RoundResult {
   examples: { points: Points; names: string[] }[];
   /** Share of real players who gave this answer; null until enough have played. */
   rarityPercent: number | null;
+  /** Null without a store, and for misses. */
+  crowd: Crowd | null;
+  /** Answers rejected earlier in the round. The browser fills this in. */
+  tried?: string[];
 }
 
 export interface GameState {
@@ -106,4 +117,48 @@ export interface Standing {
   /** "estimate" is a model; "players" is real results. */
   source: "estimate" | "players";
   players: number;
+}
+
+export interface AnswerStat {
+  name: string;
+  points: Points;
+  percent: number;
+}
+export interface QuestionStats {
+  promptId: string;
+  players: number;
+  missPercent: number;
+  /** The most common accepted answers. */
+  top: AnswerStat[];
+  /** The least common accepted answer outside the top ones. */
+  rarest: { name: string; points: Points; count: number } | null;
+}
+/** How everyone did on one Descent. */
+export interface DayStats {
+  day: number;
+  /** Players who finished. */
+  players: number;
+  /** Average score in points. */
+  average: number;
+  /** Players in each of 14 bands of 50 points. */
+  curve: number[];
+  questions: QuestionStats[];
+}
+
+/** An answer waiting on the review page. */
+export interface ReviewItem {
+  promptId: string;
+  text: string;
+  note: string | null;
+  /** Flights that asked for it to count. */
+  flags: number;
+  /** Times it was typed and rejected. */
+  misses: number;
+  /** A listed answer it nearly matches. */
+  closeTo: string | null;
+}
+export interface ReviewQueue {
+  items: ReviewItem[];
+  questions: Record<string, { question: string; answers: { name: string; points: Points }[] }>;
+  added: { promptId: string; question: string; spelling: string; name: string; points: Points | null }[];
 }

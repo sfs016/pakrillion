@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import { TIERS, tierFor } from "@/lib/tiers";
 import type { RoundResult } from "@/lib/types";
+import { Crowd } from "./Crowd";
+import { FlagAnswer } from "./FlagAnswer";
 import { TierIcon } from "./PixelIcon";
 
 interface Props {
   result: RoundResult;
   lifeRestored: boolean;
   last: boolean;
-  onReport: () => void;
+  token: string;
   onNext: () => void;
 }
 
-export function ResultCard({ result, lifeRestored, last, onReport, onNext }: Props) {
+export function ResultCard({ result, lifeRestored, last, token, onNext }: Props) {
   const tier = tierFor(result.points);
   const next = useRef<HTMLButtonElement>(null);
   const [ready, setReady] = useState(false);
-  const [reported, setReported] = useState(false);
 
   // A short pause, so the Enter that sent the answer can't skip the result.
   useEffect(() => {
@@ -47,22 +48,10 @@ export function ResultCard({ result, lifeRestored, last, onReport, onNext }: Pro
         ) : (
           "Time ran out."
         )}
-        {result.rarityPercent !== null && ` ${result.rarityPercent}% of players said this.`}
         {lifeRestored && <strong className="life"> You won a life back!</strong>}
       </p>
-      {result.points === 0 && result.typed && (
-        <button
-          type="button"
-          className="link"
-          disabled={reported}
-          onClick={() => {
-            setReported(true);
-            onReport();
-          }}
-        >
-          {reported ? "Sent for review" : "That should count"}
-        </button>
-      )}
+      <Crowd result={result} />
+      <FlagAnswer token={token} result={result} />
       <p className="gem">
         <TierIcon points={100} size={24} />
         <span>

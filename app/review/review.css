@@ -1,0 +1,118 @@
+.review {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.review header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.review h1 {
+  flex: 1 1 240px;
+  font-family: var(--pixel);
+  font-size: 1.8rem;
+}
+
+.review h2 {
+  margin: 32px 0 12px;
+  font-family: var(--pixel);
+  font-size: 1.25rem;
+}
+
+.review ul {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.review [role="alert"] {
+  margin-top: 10px;
+  color: var(--rose);
+}
+
+.review a {
+  color: var(--gold);
+}
+
+.review input,
+.review select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--cream);
+  font: inherit;
+}
+
+.review-login {
+  display: grid;
+  gap: 12px;
+  max-width: 360px;
+  margin-top: 24px;
+}
+
+.review-item,
+.review-added {
+  padding: 16px;
+  background: var(--panel);
+}
+
+.review-item h3 {
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
+}
+
+.review-question,
+.review-counts,
+.review-item label,
+.review-added small {
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.review-item blockquote {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.review-item fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+}
+
+.review-bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.review-bands .button {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.review-added {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.review-added small {
+  display: block;
+}

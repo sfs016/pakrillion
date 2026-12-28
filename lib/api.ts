@@ -1,4 +1,4 @@
-import type { GradeResponse, Mode, NextResponse, SessionResponse } from "./types";
+import type { DayStats, GradeResponse, Mode, NextResponse, SessionResponse } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -36,5 +36,9 @@ export const api = {
   next: (token: string) => post<NextResponse>("next", { token }),
   grade: (body: { token: string; answer: string | null; confirm?: boolean; allowRetry?: boolean }) =>
     post<GradeResponse>("grade", body),
-  report: (promptId: string, answer: string) => post<{ ok: true }>("report", { promptId, answer }),
+  /** `accepted` names the answer when it already counts. */
+  report: (body: { token: string; promptId: string; answer: string; note?: string }) =>
+    post<{ accepted: string | null }>("report", body),
+  /** Null while no store is connected. */
+  stats: (token: string) => post<{ stats: DayStats | null }>("stats", { token }).then((reply) => reply.stats),
 };

@@ -6,10 +6,13 @@ import { dayLabel, msUntilNextDay } from "@/lib/day";
 import type { Flight, PlayerRecord } from "@/lib/saves";
 import { MAX_SCORE, shareDaily, shareEndless } from "@/lib/share";
 import { RANKS, rankIndex, tierFor } from "@/lib/tiers";
-import type { RoundResult } from "@/lib/types";
+import type { QuestionStats, RoundResult } from "@/lib/types";
+import { useDayStats } from "@/lib/useDayStats";
 import type { ZoneId } from "@/lib/zones";
+import { Crowd } from "./Crowd";
 import { Curve } from "./Curve";
 import { Drops } from "./Drops";
+import { FlagAnswer } from "./FlagAnswer";
 import { TierIcon } from "./PixelIcon";
 import { RankLadder } from "./RankLadder";
 import { Examples } from "./ResultCard";
@@ -40,6 +43,7 @@ export function FlightLog({ flight, zone, link, record, onHome, onEndless }: Pro
   const daily = state.mode === "daily";
   const { tier: rank, line } = RANKS[rankIndex(state.score, state.played)];
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
+  const stats = useDayStats(daily && state.over ? flight.token : null);
   const text = daily
     ? shareDaily(state.day, zone, state.score, results.map((result) => result.points), link)
     : shareEndless(state.score, state.played, link);
@@ -95,10 +99,15 @@ export function FlightLog({ flight, zone, link, record, onHome, onEndless }: Pro
 
         <section>
           <h2>{daily ? "Your answers" : "Last rounds"}</h2>
+          <p className="hint">
+            {stats && stats.players > 1
+              ? `${stats.players.toLocaleString("en-GB")} players so far, averaging ${Math.round(stats.average)}. Tap an answer for what they said.`
+              : "Tap one for what you missed, or to tell us an answer should count."}
+          </p>
           <ol className="rounds">
             {results.map((result) => (
               <li key={result.index}>
-                <AnswerRow result={result} />
+                <AnswerRow result={result} token={flight.token} stats={stats?.questions[result.index]} />
               </li>
             ))}
           </ol>
@@ -140,7 +149,7 @@ export function FlightLog({ flight, zone, link, record, onHome, onEndless }: Pro
 }
 
 /** One line per answer; opening it shows what you missed. */
-function AnswerRow({ result }: { result: RoundResult }) {
+function AnswerRow({ result, token, stats }: { result: RoundResult; token: string; stats?: QuestionStats }) {
   const tier = tierFor(result.points);
   return (
     <details style={{ "--tier": tier.color } as React.CSSProperties}>
@@ -159,7 +168,9 @@ function AnswerRow({ result }: { result: RoundResult }) {
           <strong>{result.revealedGem.name}</strong> {result.points === 100 ? "was the other 100. " : "was worth 100. "}
           {result.revealedGem.fact}
         </p>
+        <Crowd result={result} stats={stats} />
         <Examples result={result} open />
+        <FlagAnswer token={token} result={result} suggest />
       </div>
     </details>
   );
