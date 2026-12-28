@@ -1,5 +1,6 @@
 /** Game rules that both the browser and the server need. Change them here. */
-export const SITE_URL = "https://pakrillion.com";
+/** Where shared results point. Override with NEXT_PUBLIC_SITE_URL when the game moves. */
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pakrillion.farhajshahid.com";
 export const ROUNDS_PER_DAY = 7;
 export const ROUND_MS = 25_000;
 /** Time to read the question before the clock starts. Answers already count. */
