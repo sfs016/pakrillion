@@ -62,25 +62,25 @@ export function canopyAt({ x, y, time, bank, speed }: PilotPose): { left: number
     top: (column) => {
       const i = column - HALF;
       const u = i / HALF;
-      const wave = Math.sin(time * (3 + speed * 6) + i * 0.35) * flutter * (0.35 + Math.abs(u) * 0.8);
+      const wave = Math.sin(time * (3 + speed * 6) - Math.abs(i) * 0.35) * flutter * (0.35 + Math.abs(u) * 0.8);
       return canopyY - Math.round((1 - u * u) * 15 - wave * 0.6 - u * bank * 5);
     },
   };
 }
 
-/** The canopy is the flag: a white panel at the hoist, crescent on green. */
+/** The canopy wears the flag's colours, the same on both sides so it hangs level. */
 export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift: Drift, fluff: Fluff): void {
   const { x, y, time, bank, speed } = pose;
   const canopy = canopyAt(pose);
   const canopyX = canopy.left + HALF;
-  const bodyX = Math.round(x - 5 - bank * 3 + Math.sin(time * 1.6) * 0.8);
+  const bodyX = Math.round(x - 5 - bank * 3);
 
   const columnY = (i: number) => canopy.top(i + HALF);
 
   // Suspension lines go behind everything.
   ctx.fillStyle = "rgba(255,255,255,.62)";
   for (const i of [-22, -13, -5, 5, 13, 22]) {
-    line(ctx, canopyX + i, columnY(i) + 9, bodyX + (i < 0 ? 3 : 8), y + 6);
+    line(ctx, canopyX + i, columnY(i) + 9, bodyX + (i < 0 ? 2 : 8), y + 6);
   }
 
   for (let i = -HALF; i <= HALF; i++) {
@@ -88,7 +88,7 @@ export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift:
     const top = columnY(i);
     const thick = Math.max(2, Math.round(4 + Math.sqrt(1 - u * u) * 9));
     const scallop = Math.round(Math.abs(Math.sin(((i + HALF) / 10) * Math.PI)) * 2);
-    const white = i < -HALF * 0.48;
+    const white = Math.abs(i) > HALF * 0.6;
     const seam = (i + HALF) % 10 === 0;
     const px = Math.round(canopyX + i);
     const height = thick + scallop;
@@ -108,7 +108,7 @@ export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift:
   mark.forEach((row, dy) => {
     for (let dx = 0; dx < row.length; dx++) {
       if (row[dx] !== "#") continue;
-      const i = dx + 2;
+      const i = dx - 4;
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(Math.round(canopyX + i), columnY(i) + 3 + dy, 1, 1);
     }

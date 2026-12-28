@@ -265,8 +265,10 @@ function cloudSea(w: number, h: number, colours: string[]): HTMLCanvasElement {
   paint(ctx, w, h, (x, y) => {
     const e = edge(x);
     if (y < e) return null;
-    const fade = (y - h * 0.42) / (h * 0.58);
-    if (fade > bayer(x, y)) return null;
+    // The underside is ragged cloud too, with a shadow along its hem.
+    const hem = h * 0.6 + Math.abs(Math.sin(x / 17 + 2)) * 9 + noise(x / 13, 2, 79) * h * 0.26;
+    if (y > hem) return null;
+    if (y > hem - 3) return mid;
     const t = (y - e) / 26 + (noise(x / 9, y / 4, 78) - 0.5) * 0.7;
     return t < 0.18 ? top : t < 0.62 ? mid : low;
   });

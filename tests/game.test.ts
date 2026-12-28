@@ -100,6 +100,27 @@ describe("daily", () => {
   });
 });
 
+describe("past days", () => {
+  const LATER = NOW + 3 * 86_400_000;
+  const today = dayNumber(LATER);
+
+  it("deals an earlier Descent the same questions it had on its day", async () => {
+    const { token, state } = startSession("daily", LATER, today - 2);
+    expect(state.day).toBe(today - 2);
+    const { round } = await nextRound(token, LATER);
+    expect(round.promptId).toBe(promptsForDay(today - 2)[0].id);
+  });
+
+  it("keeps tomorrow shut", () => {
+    for (const day of [today + 1, 0, 1.5, "1", null]) expect(() => startSession("daily", LATER, day)).toThrow("isn’t open");
+  });
+
+  it("starts today's without being asked, and never moves Endless", () => {
+    expect(startSession("daily", LATER).state.day).toBe(today);
+    expect(startSession("endless", LATER, 1).state.day).toBe(today);
+  });
+});
+
 describe("clock and cheating", () => {
   it("rejects an answer after the clock and its grace", async () => {
     const { token } = startSession("daily", NOW);

@@ -1,6 +1,5 @@
 import { RANKS, rankIndex } from "@/lib/tiers";
 import { TierIcon } from "./PixelIcon";
-import { MAX_SCORE } from "@/lib/share";
 
 /** Every rank with the score it takes, best at the top, and how far the next one is. */
 export function RankLadder({ score, rounds, daily }: { score: number; rounds: number; daily: boolean }) {
@@ -17,7 +16,7 @@ export function RankLadder({ score, rounds, daily }: { score: number; rounds: nu
               {tier.name} <small>{tier.meaning}</small>
             </strong>
             {index === mine && <em>You</em>}
-            <span>{`${from} to ${RANKS[index + 1] ? RANKS[index + 1].from - 1 : MAX_SCORE}`}</span>
+            <span>{`${from}+`}</span>
           </li>
         )).reverse()}
       </ol>

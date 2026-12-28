@@ -102,7 +102,7 @@ export class Scene {
   private reduced: boolean;
   private calm = false;
   private flakes: Flake[] = [];
-  private canopy = new Drift(CANOPY, 9, 2.2);
+  private canopy = new Drift(CANOPY, 9, 2.2, true);
   private pose: PilotPose = { x: 0, y: 0, time: 0, bank: 0, speed: 0 };
   private edges = new Map<Element, Ledge>();
   private lookAt = 0;
@@ -305,7 +305,7 @@ export class Scene {
     this.zone = buildZone(id, this.width, this.height);
     this.flakes = [];
     this.edges.clear();
-    this.canopy = new Drift(CANOPY, 9, 2.2);
+    this.canopy = new Drift(CANOPY, 9, 2.2, true);
     this.ball = null;
     this.cut = null;
     this.draw();
@@ -614,7 +614,7 @@ export class Scene {
   private hang(): PilotPose {
     const speed = this.speed();
     const sway = this.glide ? Math.sin((this.time - this.glide.start) * 2.6) : 0;
-    const bank = sway * speed + Math.sin(this.time * 0.7) * 0.16 + Math.sin(this.time * 34) * this.shake * 0.25;
+    const bank = sway * speed + Math.sin(this.time * 34) * this.shake * 0.25;
     const x = this.width * this.anchorXNow + Math.sin(this.time * 0.7) * 4 + sway * speed * this.width * 0.1;
     if (this.perched !== null) {
       // Boots on a rung stay put; waiting above them, the pilot bobs.

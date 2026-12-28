@@ -112,8 +112,8 @@ export function RoundCard({ round, deadline, readUntil, busy, suggestion, notice
           </button>
         </form>
       )}
-      <p className="notice" role="status">
-        {!suggestion && (notice?.text ?? (reading > 0 && `The clock starts in ${reading}`))}
+      <p className={`notice${notice ? " alert" : ""}`} role="status">
+        {!suggestion && (notice?.text ?? (reading > 0 ? `The clock starts in ${reading}` : "Speed doesn’t score. Rarity does."))}
       </p>
     </section>
   );

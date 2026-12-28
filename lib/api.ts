@@ -32,7 +32,8 @@ async function post<T>(path: string, body: object = {}): Promise<T> {
 }
 
 export const api = {
-  start: (mode: Mode) => post<SessionResponse>(mode),
+  /** `day` picks a Daily; Endless ignores it. */
+  start: (mode: Mode, day: number) => post<SessionResponse>(mode, { day }),
   next: (token: string) => post<NextResponse>("next", { token }),
   grade: (body: { token: string; answer: string | null; confirm?: boolean; allowRetry?: boolean }) =>
     post<GradeResponse>("grade", body),

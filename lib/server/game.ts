@@ -42,10 +42,20 @@ function publicState(session: Omit<Session, "nonce">): GameState {
   return { mode, day, played, score, lives, meter, over };
 }
 
-export function startSession(mode: Mode, now = Date.now()): SessionResponse {
+/** Any Descent up to today's. Tomorrow's stays shut. */
+function descent(asked: unknown, now: number): number {
+  const today = dayNumber(now);
+  if (asked === undefined) return today;
+  if (!Number.isInteger(asked) || (asked as number) < 1 || (asked as number) > today) {
+    throw new GameError("That Descent isn’t open yet.", 400);
+  }
+  return asked as number;
+}
+
+export function startSession(mode: Mode, now = Date.now(), asked?: unknown): SessionResponse {
   const session: Omit<Session, "nonce"> = {
     mode,
-    day: dayNumber(now),
+    day: mode === "daily" ? descent(asked, now) : dayNumber(now),
     played: 0,
     score: 0,
     lives: mode === "endless" ? ENDLESS_LIVES : 0,

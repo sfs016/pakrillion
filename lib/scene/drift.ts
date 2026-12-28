@@ -37,8 +37,10 @@ export class Drift {
     readonly length: number,
     private limit: number,
     dusting = 0,
+    /** Evens itself out, so a canopy is never heavier on one side. */
+    private even = false,
   ) {
-    this.heights = Float32Array.from({ length }, (_, i) => dusting * (0.6 + 0.8 * hash(i >> 2, 3, length)));
+    this.heights = Float32Array.from({ length }, (_, i) => dusting * (0.6 + 0.8 * hash(Math.abs(i - (length >> 1)) >> 2, 3, length)));
   }
 
   add(column: number, amount: number): void {
@@ -61,6 +63,14 @@ export class Drift {
           heights[i] -= move;
           heights[next] = Math.min(this.limit, heights[next] + move);
         }
+      }
+    }
+    if (this.even) {
+      for (let i = 0; i < length >> 1; i++) {
+        const twin = length - 1 - i;
+        const shift = (heights[twin] - heights[i]) * 0.04;
+        heights[i] += shift;
+        heights[twin] -= shift;
       }
     }
     heights[0] *= 0.99;

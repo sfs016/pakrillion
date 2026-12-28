@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, HeartCrack, Settings2, Volume2, VolumeX, X } from "lucide-react";
+import { CircleHelp, Heart, HeartCrack, Settings2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Sound } from "@/lib/audio";
@@ -9,12 +9,14 @@ import { dayLabel, dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
 import { fallSeconds, Scene } from "@/lib/scene/scene";
 import { MAX_SCORE } from "@/lib/share";
-import { tierFor } from "@/lib/tiers";
 import type { GradeResponse, Mode } from "@/lib/types";
 import { ZONES, type ZoneId } from "@/lib/zones";
 import { Countdown, FlightLog } from "./FlightLog";
 import { HelpSheet } from "./HelpSheet";
 import { Ladder } from "./Ladder";
+import { LeaveSheet } from "./LeaveSheet";
+import { PastDays } from "./PastDays";
+import { Pips } from "./Pips";
 import { PixelIcon } from "./PixelIcon";
 import { ResultCard } from "./ResultCard";
 import { RoundCard } from "./RoundCard";
@@ -26,7 +28,7 @@ const LANDING_MS = 700;
 /** Where the pilot falls, across the screen. Phones leave room for the names. */
 const dropAt = () => (window.innerWidth >= 900 ? 0.7 : 0.36);
 
-type View = "home" | "round" | "fall" | "result" | "log";
+type View = "home" | "round" | "fall" | "result" | "log" | "past";
 
 export function Game() {
   const [mounted, setMounted] = useState(false);
@@ -41,6 +43,7 @@ export function Game() {
   const [readUntil, setReadUntil] = useState(0);
   /** The flight as it was before the answer now falling, so nothing gives the score away. */
   const [before, setBefore] = useState<Flight | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [suggestion, setSuggestion] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
@@ -64,7 +67,7 @@ export function Game() {
     setRecord(saves.record());
     setDay(now);
     setToday(saves.daily(now));
-    sound.current = new Sound(loaded.muted);
+    sound.current = new Sound(loaded.muted, loaded.zone);
     const built = new Scene(canvas.current!);
     built.setZone(loaded.zone);
     built.setCalm(loaded.calm);
@@ -72,6 +75,19 @@ export function Game() {
     setMounted(true);
     return () => built.destroy();
   }, []);
+
+  // Browsers hold sound back until the first tap or key, wherever it lands.
+  useEffect(() => {
+    const unlock = () => sound.current?.unlock();
+    window.addEventListener("click", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("click", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  useEffect(() => sound.current?.setThinking(view === "round"), [view]);
 
   // A tab left open past midnight gets the new Descent.
   useEffect(() => {
@@ -100,11 +116,18 @@ export function Game() {
     // The mountain's sign is level with the pitch beside it, or on phones just above it.
     const beside = stage.current?.querySelector(wide ? ".pitch" : ".launch")?.getBoundingClientRect();
     scene.current?.setTitled(view === "home", beside && (wide ? beside.top + beside.height / 2 : beside.top - 28));
-    if (view === "fall" || (wide && view !== "home" && view !== "log")) {
+    if (view === "fall" || (wide && (view === "round" || view === "result"))) {
       scene.current?.perch(dropAt(), view === "round" ? 0 : earned);
       return;
     }
-    if (view === "home") {
+    if (view === "home" && !wide) {
+      // Between the title and the buttons, however tall the phone is.
+      const title = stage.current?.querySelector(".title")?.getBoundingClientRect();
+      const launch = stage.current?.querySelector(".launch")?.getBoundingClientRect();
+      if (title && launch) scene.current?.setAnchor(0.5, ((title.bottom + launch.top) / 2 + 40) / full);
+      return;
+    }
+    if (view === "home" || view === "past" || view === "log") {
       scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.38 : 0.5);
       return;
     }
@@ -137,6 +160,7 @@ export function Game() {
     saves.saveSettings(merged);
     sound.current?.unlock();
     sound.current?.setMuted(merged.muted);
+    sound.current?.setZone(merged.zone);
     sound.current?.click();
     scene.current?.setZone(merged.zone);
     scene.current?.setCalm(merged.calm);
@@ -180,31 +204,34 @@ export function Game() {
     }
   }
 
-  async function takeOff(mode: Mode) {
+  /** Starts a flight, or picks up the saved one for that Descent. */
+  async function takeOff(mode: Mode, descent = day) {
     if (busy) return;
     sound.current?.unlock();
     setError(null);
-    if (mode === "daily" && today) {
-      setFlight(today);
-      scene.current?.place(today.state.score * METRES_PER_POINT);
-      if (today.state.over) {
+    const saved = mode !== "daily" ? null : descent === day && today ? today : saves.daily(descent);
+    if (saved) {
+      setFlight(saved);
+      scene.current?.place(saved.state.score * METRES_PER_POINT);
+      if (saved.state.over) {
         setView("log");
         return;
       }
       keyboardKeeper.current?.focus({ preventScroll: true });
-      await openRound(today);
+      await openRound(saved);
       return;
     }
     keyboardKeeper.current?.focus({ preventScroll: true });
     setBusy(true);
     try {
-      const started = await api.start(mode);
-      const fresh: Flight = { ...started, round: null, results: [], standing: null };
+      const started = await api.start(mode, descent);
+      const late = mode === "daily" && descent < dayNumber();
+      const fresh: Flight = { ...started, round: null, results: [], standing: null, late };
       scene.current?.place(0);
       sound.current?.jump();
       await openRound(fresh);
     } catch (cause) {
-      fail(cause, () => void takeOff(mode), mode);
+      fail(cause, () => void takeOff(mode, descent), mode);
     }
   }
 
@@ -212,6 +239,7 @@ export function Game() {
     const result = { ...done.result, tried: tried.current };
     tried.current = [];
     const next: Flight = {
+      late: before.late,
       token: done.token,
       state: done.state,
       round: null,
@@ -221,7 +249,7 @@ export function Game() {
     };
     setLifeRestored(done.lifeRestored);
     keep(next);
-    if (done.state.over) {
+    if (done.state.over && !before.late) {
       const updated =
         done.state.mode === "daily"
           ? withDaily(record, done.state.day, done.state.score)
@@ -230,6 +258,7 @@ export function Game() {
       saves.saveRecord(updated);
     }
     const { points } = done.result;
+    setLeaving(false);
     setBefore(before);
     setView("fall");
     if (points > 0) sound.current?.fall(fallSeconds(points));
@@ -271,6 +300,7 @@ export function Game() {
 
   /** Leaving an Endless flight early still counts what you flew. */
   function endEndless() {
+    setLeaving(false);
     if (!flight || flight.results.length === 0) {
       goHome();
       return;
@@ -282,6 +312,7 @@ export function Game() {
   }
 
   function goHome() {
+    setLeaving(false);
     setView("home");
     setFlight(null);
     setError(null);
@@ -293,9 +324,16 @@ export function Game() {
     setView("log");
   }
 
+  function openPast() {
+    setFlight(null);
+    setError(null);
+    setView("past");
+  }
+
   function restartDaily() {
-    saves.clearDaily();
-    setToday(null);
+    const lost = flight?.state.day ?? day;
+    saves.clearDaily(lost);
+    if (lost === day) setToday(null);
     setError(null);
     goHome();
   }
@@ -310,13 +348,15 @@ export function Game() {
       <canvas ref={canvas} className="sky" aria-hidden="true" />
       <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
 
-      {view === "log" && flight ? (
-        <FlightLog flight={flight} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+      {view === "past" ? (
+        <PastDays today={day} record={record} busy={busy} onHome={goHome} onOpen={(descent) => void takeOff("daily", descent)} />
+      ) : view === "log" && flight ? (
+        <FlightLog flight={flight} today={day} onPast={openPast} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
       ) : (
         <div ref={stage} className={`stage at-${view}`}>
           <header className="top">
             {inFlight ? (
-              <Progress flight={shown!} onQuit={view === "fall" ? undefined : state!.mode === "endless" ? endEndless : view === "result" ? goHome : undefined} />
+              <Progress flight={shown!} onQuit={view === "fall" ? undefined : view === "round" ? () => setLeaving(true) : state!.mode === "endless" ? endEndless : goHome} />
             ) : (
               <ZoneToggle zone={settings.zone} onChange={(zone) => changeSettings({ zone })} />
             )}
@@ -324,6 +364,11 @@ export function Game() {
               <button type="button" className="icon-button" onClick={() => changeSettings({ muted: !settings.muted })} aria-label={settings.muted ? "Turn sound on" : "Mute"}>
                 {settings.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
               </button>
+              {!inFlight && (
+                <button type="button" className="icon-button" onClick={() => setSheet("help")} aria-label="How to play">
+                  <CircleHelp size={20} />
+                </button>
+              )}
               {!inFlight && (
                 <button type="button" className="icon-button" onClick={() => setSheet("settings")} aria-label="Settings">
                   <Settings2 size={20} />
@@ -336,7 +381,7 @@ export function Game() {
             <main className="home">
               <div className="title">
                 <h1>Pakrillion</h1>
-                <p>The Daily Descent</p>
+                <p>{mounted ? `Daily Descent #${day}` : "The Daily Descent"}</p>
               </div>
               <div className="launch">
                 <p className="pitch">Seven questions. The rarer your answer, the higher you score.</p>
@@ -349,16 +394,18 @@ export function Game() {
                       <>
                         You scored {today.state.score}. Next Descent in <Countdown />
                       </>
+                    ) : today ? (
+                      `Question ${today.state.played + 1} of ${ROUNDS_PER_DAY} is next. ${today.state.score} points so far`
                     ) : (
-                      `Descent #${day}, ${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`
+                      `${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`
                     ))}
                 </p>
                 <div className="more">
                   <button type="button" className="button plain" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
                     Endless Flight
                   </button>
-                  <button type="button" className="button plain" onClick={() => setSheet("help")}>
-                    How to play
+                  <button type="button" className="button plain" disabled={!mounted} onClick={openPast}>
+                    Past days
                   </button>
                 </div>
               </div>
@@ -425,7 +472,7 @@ export function Game() {
           )}
           {error.restart && (
             <button type="button" className="button gold" onClick={restartDaily}>
-              Restart today’s descent
+              Restart this Descent
             </button>
           )}
           <button type="button" className="button plain" onClick={goHome}>
@@ -433,8 +480,16 @@ export function Game() {
           </button>
         </div>
       )}
+      {leaving && view === "round" && state && (
+        <LeaveSheet
+          daily={state.mode === "daily"}
+          score={state.score}
+          onLeave={state.mode === "daily" ? goHome : endEndless}
+          onClose={() => setLeaving(false)}
+        />
+      )}
       {sheet === "help" && <HelpSheet onClose={() => setSheet(null)} />}
-      {sheet === "settings" && <SettingsSheet settings={settings} record={record} onChange={changeSettings} onClose={() => setSheet(null)} />}
+      {sheet === "settings" && <SettingsSheet settings={settings} onChange={changeSettings} onClose={() => setSheet(null)} />}
     </>
   );
 }
@@ -459,7 +514,7 @@ function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
   return (
     <div className="progress">
       {onQuit && (
-        <button type="button" className="icon-button" onClick={onQuit} aria-label={state.mode === "endless" ? "End this flight" : "Home"}>
+        <button type="button" className="icon-button" onClick={onQuit} aria-label={state.mode === "endless" ? "End this flight" : "Leave to the menu"}>
           <X size={20} />
         </button>
       )}
@@ -474,16 +529,7 @@ function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
               <small>/{MAX_SCORE}</small>
             </b>
           </p>
-          <ol className="pips" aria-hidden="true">
-            {Array.from({ length: ROUNDS_PER_DAY }, (_, index) => {
-              const points = results[index]?.points;
-              return (
-                <li key={index} className={points === 0 ? "miss" : index === round - 1 && points === undefined ? "now" : undefined}>
-                  {points ? <i style={{ width: `${points}%`, background: tierFor(points).color }} /> : null}
-                </li>
-              );
-            })}
-          </ol>
+          <Pips results={results} now={flight.round ? round - 1 : -1} />
         </div>
       ) : (
         <div className="lives" role="group" aria-label={`${state.score} points, ${state.lives} of ${ENDLESS_LIVES} lives, ${state.meter} of ${ENDLESS_METER} points towards the next`}>
