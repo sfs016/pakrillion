@@ -92,7 +92,7 @@ function buildK2(w: number, h: number): Zone {
   const speed = 0.3;
   const wideScreen = w > 220;
   const summitPad = 16;
-  const peakTop = Math.round(h * (wideScreen ? 0.5 : 0.56)) - summitPad;
+  const peakTop = Math.round(h * (wideScreen ? 0.46 : 0.56)) - summitPad;
   const massH = Math.ceil(ground - peakTop + TRAVEL * speed + 24);
   const [mountain, m] = makeCanvas(w, massH);
   const apex = Math.round(w * (wideScreen ? 0.64 : 0.7));
@@ -142,21 +142,12 @@ function buildK2(w: number, h: number): Zone {
       m.fillRect(apex + i, summitPad + 1 + lift + k, 1, 1);
     }
   }
-  // A flag on the summit, and a sign so nobody mistakes it for another mountain.
-  const [summit, s] = makeCanvas(w, summitPad + 14);
-  s.fillStyle = "#4a3b2a";
-  s.fillRect(apex, summitPad - 13, 1, 15);
-  s.fillStyle = "#ffffff";
-  s.fillRect(apex - 12, summitPad - 13, 3, 7);
-  s.fillStyle = "#0f9a5a";
-  s.fillRect(apex - 9, summitPad - 13, 9, 7);
-  s.fillStyle = "#ffffff";
-  for (const [fx, fy] of [[-6, 2], [-7, 3], [-6, 4], [-5, 4], [-4, 3], [-4, 1]]) s.fillRect(apex + fx, summitPad - 13 + fy, 1, 1);
+  // A sign across the middle, so nobody mistakes it for another mountain.
   const label = "K2 8611";
-  const signX = apex - label.length * 4 - 16;
+  const [sign, s] = makeCanvas(label.length * 4 + 5, 11);
   s.fillStyle = "#042418";
-  s.fillRect(signX, summitPad + 2, label.length * 4 + 5, 11);
-  tinyText(s, label, signX + 3, summitPad + 5, "#ffc93d");
+  s.fillRect(0, 0, sign.width, sign.height);
+  tinyText(s, label, 3, 3, "#ffc93d");
 
   const far = ridge(w, 120, 21, 1, 0.42, ["#d9e6fa", "#a9c4ea", "#8fb0dd", "#7f9fd0"]);
   const near = ridge(w, 150, 5, 1.2, 0.3, ["#f2f7ff", "#a8c3ea", "#5c6790", "#444d78"]);
@@ -257,7 +248,7 @@ function buildK2(w: number, h: number): Zone {
       { image: near, x: 0, y: grounded(ground + 40, 150, 0.22), speed: 0.22 },
       ...clouds.slice(0, 2),
       { image: mountain, x: 0, y: peakTop, speed },
-      { image: summit, x: 0, y: peakTop, speed, title: true },
+      { image: sign, x: apex - Math.floor(sign.width / 2), y: peakTop + summitPad + 48, speed, title: true },
       sea,
       ...clouds.slice(2, 4),
       { image: camp, x: 0, y: ground - 52 + TRAVEL, speed: 1 },

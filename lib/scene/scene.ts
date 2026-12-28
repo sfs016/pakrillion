@@ -91,6 +91,8 @@ export class Scene {
   /** The points whose rung the pilot stands on, or null when hanging free. */
   private perched: number | null = null;
   private titled = true;
+  /** The row a sign centres on, when the page wants it level with something. */
+  private signRow: number | null = null;
   private anchorX = 0.5;
   private anchorXNow = 0.5;
   private frame = 0;
@@ -327,9 +329,11 @@ export class Scene {
     if (again && !this.still) this.anchorNow = ABOVE / this.height;
   }
 
-  /** Signs that belong to the title screen. */
-  setTitled(titled: boolean): void {
+  /** Signs that belong to the title screen, level with a point in CSS pixels if given. */
+  setTitled(titled: boolean, level?: number): void {
     this.titled = titled;
+    this.signRow = level === undefined ? null : (level / (this.canvas.clientHeight || 1)) * this.height;
+    if (this.still) this.draw();
   }
 
   /**
@@ -600,7 +604,8 @@ export class Scene {
 
   private drawLayer(layer: Layer, camera: number): void {
     if (this.cut?.layer === layer || (layer.title && !this.titled)) return;
-    const { x, y } = this.spot(layer, camera);
+    const { x, y: at } = this.spot(layer, camera);
+    const y = layer.title && this.signRow !== null ? Math.round(this.signRow - layer.image.height / 2) : at;
     if (y > this.height || y + layer.image.height < 0) return;
     this.ctx.drawImage(layer.image, x, y);
   }

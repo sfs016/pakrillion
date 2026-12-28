@@ -97,13 +97,15 @@ export function Game() {
     const full = window.innerHeight;
     const wide = window.innerWidth >= 900;
     scene.current?.resize();
-    scene.current?.setTitled(view === "home");
+    // The mountain's sign is level with the pitch beside it, or on phones just above it.
+    const beside = stage.current?.querySelector(wide ? ".pitch" : ".launch")?.getBoundingClientRect();
+    scene.current?.setTitled(view === "home", beside && (wide ? beside.top + beside.height / 2 : beside.top - 28));
     if (view === "fall" || (wide && view !== "home" && view !== "log")) {
       scene.current?.perch(dropAt(), view === "round" ? 0 : earned);
       return;
     }
     if (view === "home") {
-      scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.42 : 0.5);
+      scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.38 : 0.5);
       return;
     }
     const card = stage.current?.querySelector(".card")?.getBoundingClientRect();
@@ -116,8 +118,10 @@ export function Game() {
     if (!mounted) return;
     layout();
     const observer = new ResizeObserver(layout);
-    const card = stage.current?.querySelector(".card");
+    const card = stage.current?.querySelector(".card, .launch");
     if (card) observer.observe(card);
+    // Late fonts can move the text that the sign lines up with.
+    void document.fonts.ready.then(layout);
     window.addEventListener("resize", layout);
     window.visualViewport?.addEventListener("resize", layout);
     return () => {
@@ -331,12 +335,7 @@ export function Game() {
           {view === "home" && (
             <main className="home">
               <div className="title">
-                <h1>
-                  <span lang="ur" className="nastaliq" aria-hidden="true">
-                    پاکریلین
-                  </span>
-                  Pakrillion
-                </h1>
+                <h1>Pakrillion</h1>
                 <p>The Daily Descent</p>
               </div>
               <div className="launch">

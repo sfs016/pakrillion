@@ -81,4 +81,4 @@ For each one, add it as a new answer in a tier, add it as another spelling of an
 
 ## Credits
 
-Inspired by the rare-answer game [Krillion](https://krillion.io), and not affiliated with it. Code, art, sound and questions here are original. Fonts are Pixelify Sans, Outfit, Silkscreen and Noto Nastaliq Urdu, all under the SIL Open Font License.
+Inspired by the rare-answer game [Krillion](https://krillion.io), and not affiliated with it. Code, art, sound and questions here are original. Fonts are Pixelify Sans, Outfit and Silkscreen, all under the SIL Open Font License.

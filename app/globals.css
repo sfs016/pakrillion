@@ -259,20 +259,6 @@ button {
     -4px 0 var(--ink);
 }
 
-.nastaliq {
-  display: block;
-  font-family: var(--font-nastaliq);
-  font-size: 0.42em;
-  line-height: 1.9;
-  height: 1.75em;
-  color: var(--gold);
-  text-shadow:
-    0 2px var(--ink),
-    2px 0 var(--ink),
-    -2px 0 var(--ink),
-    0 -2px var(--ink);
-}
-
 .title p {
   display: inline-block;
   margin-top: 20px;
@@ -1267,7 +1253,7 @@ button {
     align-items: flex-start;
     justify-content: center;
     gap: 36px;
-    padding-left: 5vw;
+    padding: 18vh 0 0 5vw;
     text-align: left;
   }
 
