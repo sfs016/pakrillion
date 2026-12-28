@@ -27,7 +27,8 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 | Variable | Needed? | What it does |
 | --- | --- | --- |
 | `SESSION_SECRET` | Yes, before launch | Seals the round so players can't read or change it. Without it, the server falls back to a value that could be guessed. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended | A Redis store. Turns on real score curves, real "x% said this" numbers and player reports, and enforces one answer per round across all servers. Until then the curve is an estimate and says so. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended | A Redis store. Turns on real score curves, answer stats, player flags and the review page, and enforces one answer per round across all servers. Until then the curve is an estimate and says so. |
+| `REVIEW_KEY` | With the store | The password for `/review`. 12 characters or more. |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | Optional | An AI judge for answers the bank doesn't know. It costs money per call. |
 
 `SITE_URL` in `lib/config.ts` is `https://pakrillion.com`. Change it if the address changes.
@@ -61,12 +62,19 @@ Separate answers with `;` and alternative spellings with `|`. Set `pool: "endles
 
 The bank is server-only. Importing it into a browser component fails the build.
 
+## Review player suggestions
+
+Players can flag a rejected answer with one tap, or suggest a missing one from the flight log. Open `/review` and enter `REVIEW_KEY` to see them, most flagged first, followed by answers that were typed and rejected at least twice.
+
+For each one, add it as a new answer in a tier, add it as another spelling of an existing answer, or dismiss it. Additions live in the Redis store and count within a minute, with no deploy. They can be removed on the same page. Scores already flown don't change.
+
 ## Where things are
 
 | Path | What |
 | --- | --- |
 | `app/api/` | Start a flight, get the next question, grade, report |
-| `lib/server/` | Matching, daily schedule, sealed rounds, AI judge, storage |
+| `app/review/` | The private page for player suggestions |
+| `lib/server/` | Matching, daily schedule, sealed rounds, AI judge, storage, suggestions, stats |
 | `lib/scene/` | The pixel-art skies, drawn in code |
 | `lib/audio.ts` | All sound, synthesised in the browser |
 | `components/` | Screens |

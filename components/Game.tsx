@@ -48,7 +48,8 @@ export function Game() {
   const stage = useRef<HTMLDivElement>(null);
   const keyboardKeeper = useRef<HTMLInputElement>(null);
   const typed = useRef("");
-  const lastPrompt = useRef("");
+  /** Answers rejected so far this round, so the player can still ask for them to count. */
+  const tried = useRef<string[]>([]);
 
   // First paint: load saves, build the scene.
   useEffect(() => {
@@ -155,6 +156,7 @@ export function Game() {
     try {
       const next = await api.next(current.token);
       typed.current = "";
+      tried.current = [];
       setSuggestion(null);
       setNotice(null);
       setLifeRestored(false);
@@ -197,13 +199,14 @@ export function Game() {
   }
 
   function land(done: Extract<GradeResponse, { status: "done" }>, before: Flight) {
-    lastPrompt.current = before.round?.promptId ?? "";
+    const result = { ...done.result, tried: tried.current };
+    tried.current = [];
     const next: Flight = {
       token: done.token,
       state: done.state,
       round: null,
       // Endless flights can be long; the log only shows the latest rounds.
-      results: [...before.results, done.result].slice(before.state.mode === "daily" ? 0 : -12),
+      results: [...before.results, result].slice(before.state.mode === "daily" ? 0 : -12),
       standing: done.standing,
     };
     setLifeRestored(done.lifeRestored);
@@ -238,6 +241,7 @@ export function Game() {
       const reply = await api.grade({ token: flight.token, answer: text, confirm, allowRetry: settings.retry });
       if (reply.status === "retry") {
         sound.current?.retry();
+        if (text && !tried.current.includes(text)) tried.current.push(text);
         setNotice((old) => ({ id: (old?.id ?? 0) + 1, text: reply.message }));
         setSuggestion(null);
       } else if (reply.status === "suggest") {
@@ -387,9 +391,7 @@ export function Game() {
                   result={lastResult}
                   lifeRestored={lifeRestored}
                   last={state!.over}
-                  onReport={() => {
-                    if (lastResult.typed) void api.report(lastPrompt.current, lastResult.typed).catch(() => {});
-                  }}
+                  token={flight!.token}
                   onNext={() => {
                     if (busy) return;
                     if (state!.over) {

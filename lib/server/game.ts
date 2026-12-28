@@ -20,11 +20,12 @@ import type {
   RoundResult,
   SessionResponse,
 } from "@/lib/types";
+import { answerKey, rulebook, withAdditions } from "./additions";
 import { judge } from "./judge";
 import { matchAnswer, type Candidate } from "./match";
 import { endlessPrompt, promptsForDay, seededRandom, shuffle } from "./schedule";
 import { standingFor } from "./standing";
-import { readReply, recordAnswer, saveReply, spendOnce } from "./store";
+import { rarityPercent, readReply, recordAnswer, recordMiss, saveReply, spendOnce } from "./store";
 import { seal, unseal, type Session } from "./token";
 
 export class GameError extends Error {
@@ -63,6 +64,18 @@ export function currentPrompt(session: Pick<Session, "mode" | "day" | "seed" | "
   return session.mode === "daily"
     ? promptsForDay(session.day)[session.played]
     : endlessPrompt(session.day, session.seed, session.played);
+}
+
+/** Every question this flight has already answered. */
+export function playedPrompts(session: Session): Prompt[] {
+  return Array.from({ length: session.played }, (_, played) => currentPrompt({ ...session, played }));
+}
+
+/** Notes an answer the bank doesn't know, unless it was already turned down in review. */
+async function noteMiss(session: Session, prompt: Prompt, typed: string): Promise<void> {
+  const key = answerKey(prompt.id, typed);
+  if (key.endsWith(":") || (await rulebook()).dismissed.has(key)) return;
+  await recordMiss(session.nonce, key);
 }
 
 function open(token: unknown): Session {
@@ -136,7 +149,7 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
   const session = open(input.token);
   if (session.startedAt === null) throw new GameError("Open the round first.", 409);
 
-  const prompt = currentPrompt(session);
+  const prompt = await withAdditions(currentPrompt(session));
   const typed = (input.answer ?? "").trim().slice(0, MAX_ANSWER_LENGTH);
   const timeLeft = remaining(session, now);
   const tooLate = timeLeft < -LATE_GRACE_MS;
@@ -166,6 +179,8 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
         };
       } else {
         found = input.mayJudge === false ? null : await judge(prompt, typed);
+        // At the buzzer the box often holds half a word, so only answers sent in time are noted.
+        if (!found && timeLeft > 0) await noteMiss(session, prompt, typed);
         if (!found && input.allowRetry && timeLeft > 1_000) {
           return { status: "retry", message: "Not on our list. Try another!" };
         }
@@ -207,8 +222,8 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
     updated.over = updated.played >= ROUNDS_PER_DAY;
   }
 
-  const [rarityPercent, standing] = await Promise.all([
-    recordAnswer(prompt.id, found?.name ?? null),
+  const [crowd, standing] = await Promise.all([
+    recordAnswer(prompt.id, session.mode === "daily" ? session.day : null, found?.name ?? null),
     session.mode === "daily" && updated.over ? standingFor(updated.day, updated.score) : null,
   ]);
   const missedGem = prompt.gems.find((gem) => gem.name !== found?.name) ?? prompt.gems[0];
@@ -221,6 +236,7 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
     standing,
     result: {
       index: session.played,
+      promptId: prompt.id,
       question: prompt.question,
       typed: typed || null,
       countedAs,
@@ -229,7 +245,8 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
       fact: found?.fact ?? null,
       revealedGem: { name: missedGem.name, fact: missedGem.fact },
       examples: examplesFor(prompt, session.day * 97 + session.played),
-      rarityPercent,
+      crowd,
+      rarityPercent: rarityPercent(crowd),
     },
   };
   await saveReply(session.nonce, reply);

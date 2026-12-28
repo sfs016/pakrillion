@@ -556,6 +556,52 @@ button {
   text-decoration: none;
 }
 
+.crowd {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  font-size: 0.95rem;
+}
+
+.flag .link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.flag p {
+  flex-basis: 100%;
+  color: var(--soft);
+}
+
+.flag form {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+/* 16px keeps iPhones from zooming in on focus. */
+.flag input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--ink);
+  font-size: 16px;
+}
+
+.flag form .button {
+  justify-self: start;
+}
+
 .gem {
   display: flex;
   gap: 10px;

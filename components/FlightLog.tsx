@@ -7,8 +7,11 @@ import { dayLabel, msUntilNextDay } from "@/lib/day";
 import type { Flight, PlayerRecord } from "@/lib/saves";
 import { metres, shareDaily, shareEndless } from "@/lib/share";
 import { rankFor, tierFor } from "@/lib/tiers";
+import { useDayStats } from "@/lib/useDayStats";
 import { landmarkAt, type ZoneId } from "@/lib/zones";
+import { Crowd } from "./Crowd";
 import { Curve } from "./Curve";
+import { FlagAnswer } from "./FlagAnswer";
 import { TierIcon } from "./PixelIcon";
 import { Examples } from "./ResultCard";
 
@@ -36,6 +39,7 @@ export function FlightLog({ flight, zone, record, onHome, onEndless }: Props) {
   const daily = state.mode === "daily";
   const rank = rankFor(state.score, state.played);
   const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
+  const stats = useDayStats(daily && state.over ? flight.token : null);
   const text = daily
     ? shareDaily(state.day, zone, state.score, results.map((result) => result.points))
     : shareEndless(state.score, state.played);
@@ -111,7 +115,9 @@ export function FlightLog({ flight, zone, record, onHome, onEndless }: Props) {
                       <b>{result.revealedGem.name}</b> {result.points === 100 ? "was the other 100. " : "was the 100. "}
                       {result.revealedGem.fact}
                     </p>
+                    <Crowd result={result} stats={stats?.questions[result.index]} />
                     <Examples result={result} />
+                    <FlagAnswer token={flight.token} result={result} suggest />
                   </div>
                 </li>
               );

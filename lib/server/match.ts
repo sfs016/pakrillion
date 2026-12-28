@@ -129,7 +129,7 @@ interface Entry {
   candidate: Candidate;
 }
 
-const indexes = new Map<string, Entry[]>();
+const indexes = new WeakMap<Prompt, Entry[]>();
 
 export function candidates(prompt: Prompt): { candidate: Candidate; spellings: string[] }[] {
   return [
@@ -149,7 +149,7 @@ export function candidates(prompt: Prompt): { candidate: Candidate; spellings: s
 }
 
 function indexFor(prompt: Prompt): Entry[] {
-  const cached = indexes.get(prompt.id);
+  const cached = indexes.get(prompt);
   if (cached) return cached;
   const entries: Entry[] = [];
   for (const { candidate, spellings } of candidates(prompt)) {
@@ -160,7 +160,7 @@ function indexFor(prompt: Prompt): Entry[] {
       entries.push({ key, bare, sound: soundKey(key), outline: romanOutline(key), words: bare.split(" "), label: titleCase(spelling), candidate });
     }
   }
-  indexes.set(prompt.id, entries);
+  indexes.set(prompt, entries);
   return entries;
 }
 
