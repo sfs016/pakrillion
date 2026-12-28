@@ -15,6 +15,8 @@ export interface Layer {
   speed: number;
   /** Sideways drift in pixels per second; the layer wraps around. */
   drift?: number;
+  /** Only on the title screen, where nobody is flying past it. */
+  title?: boolean;
   /** A kite can be cut loose with a tap. */
   kite?: boolean;
 }
@@ -141,19 +143,20 @@ function buildK2(w: number, h: number): Zone {
     }
   }
   // A flag on the summit, and a sign so nobody mistakes it for another mountain.
-  m.fillStyle = "#4a3b2a";
-  m.fillRect(apex, summitPad - 13, 1, 15);
-  m.fillStyle = "#ffffff";
-  m.fillRect(apex - 12, summitPad - 13, 3, 7);
-  m.fillStyle = "#0f9a5a";
-  m.fillRect(apex - 9, summitPad - 13, 9, 7);
-  m.fillStyle = "#ffffff";
-  for (const [fx, fy] of [[-6, 2], [-7, 3], [-6, 4], [-5, 4], [-4, 3], [-4, 1]]) m.fillRect(apex + fx, summitPad - 13 + fy, 1, 1);
+  const [summit, s] = makeCanvas(w, summitPad + 14);
+  s.fillStyle = "#4a3b2a";
+  s.fillRect(apex, summitPad - 13, 1, 15);
+  s.fillStyle = "#ffffff";
+  s.fillRect(apex - 12, summitPad - 13, 3, 7);
+  s.fillStyle = "#0f9a5a";
+  s.fillRect(apex - 9, summitPad - 13, 9, 7);
+  s.fillStyle = "#ffffff";
+  for (const [fx, fy] of [[-6, 2], [-7, 3], [-6, 4], [-5, 4], [-4, 3], [-4, 1]]) s.fillRect(apex + fx, summitPad - 13 + fy, 1, 1);
   const label = "K2 8611";
   const signX = apex - label.length * 4 - 16;
-  m.fillStyle = "#042418";
-  m.fillRect(signX, summitPad + 2, label.length * 4 + 5, 11);
-  tinyText(m, label, signX + 3, summitPad + 5, "#ffc93d");
+  s.fillStyle = "#042418";
+  s.fillRect(signX, summitPad + 2, label.length * 4 + 5, 11);
+  tinyText(s, label, signX + 3, summitPad + 5, "#ffc93d");
 
   const far = ridge(w, 120, 21, 1, 0.42, ["#d9e6fa", "#a9c4ea", "#8fb0dd", "#7f9fd0"]);
   const near = ridge(w, 150, 5, 1.2, 0.3, ["#f2f7ff", "#a8c3ea", "#5c6790", "#444d78"]);
@@ -254,6 +257,7 @@ function buildK2(w: number, h: number): Zone {
       { image: near, x: 0, y: grounded(ground + 40, 150, 0.22), speed: 0.22 },
       ...clouds.slice(0, 2),
       { image: mountain, x: 0, y: peakTop, speed },
+      { image: summit, x: 0, y: peakTop, speed, title: true },
       sea,
       ...clouds.slice(2, 4),
       { image: camp, x: 0, y: ground - 52 + TRAVEL, speed: 1 },

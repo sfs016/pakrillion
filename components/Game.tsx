@@ -8,17 +8,23 @@ import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "
 import { dayLabel, dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
 import { fallSeconds, Scene } from "@/lib/scene/scene";
+import { MAX_SCORE } from "@/lib/share";
 import { tierFor } from "@/lib/tiers";
 import type { GradeResponse, Mode } from "@/lib/types";
 import { ZONES, type ZoneId } from "@/lib/zones";
-import { Fall } from "./Fall";
 import { Countdown, FlightLog } from "./FlightLog";
-import { Gauge } from "./Gauge";
 import { HelpSheet } from "./HelpSheet";
+import { Ladder } from "./Ladder";
 import { PixelIcon } from "./PixelIcon";
 import { ResultCard } from "./ResultCard";
 import { RoundCard } from "./RoundCard";
 import { SettingsSheet } from "./SettingsSheet";
+
+/** How long the pilot stands on the rung before the card explains it. */
+const LANDING_MS = 700;
+
+/** Where the pilot falls, across the screen. Phones leave room for the names. */
+const dropAt = () => (window.innerWidth >= 900 ? 0.7 : 0.36);
 
 type View = "home" | "round" | "fall" | "result" | "log";
 
@@ -80,6 +86,8 @@ export function Game() {
     return () => clearInterval(timer);
   }, [day]);
 
+  const earned = flight?.results[flight.results.length - 1]?.points ?? 0;
+
   // Keep the pilot in the open space that the cards and the keyboard leave.
   const layout = useCallback(() => {
     const viewport = window.visualViewport;
@@ -89,23 +97,20 @@ export function Game() {
     const full = window.innerHeight;
     const wide = window.innerWidth >= 900;
     scene.current?.resize();
-    if (view === "fall") {
-      scene.current?.setAnchor(wide ? 0.7 : 0.5, 0.62);
+    scene.current?.setTitled(view === "home");
+    if (view === "fall" || (wide && view !== "home" && view !== "log")) {
+      scene.current?.perch(dropAt(), view === "round" ? 0 : earned);
       return;
     }
     if (view === "home") {
       scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.42 : 0.5);
       return;
     }
-    if (wide) {
-      scene.current?.setAnchor(0.7, 0.5);
-      return;
-    }
     const card = stage.current?.querySelector(".card")?.getBoundingClientRect();
     const top = card ? card.bottom : visible * 0.4;
     const middle = Math.min((top + visible) / 2 + 24, visible - 40);
     scene.current?.setAnchor(0.5, Math.max(0.3, middle / full));
-  }, [view]);
+  }, [view, earned]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -224,12 +229,13 @@ export function Game() {
     setBefore(before);
     setView("fall");
     if (points > 0) sound.current?.fall(fallSeconds(points));
-    scene.current?.descend(before.state.score * METRES_PER_POINT, done.state.score * METRES_PER_POINT, points, () => {
+    scene.current?.descend(before.state.score * METRES_PER_POINT, done.state.score * METRES_PER_POINT, points, dropAt(), () => {
       sound.current?.score(points);
       if (done.lifeRestored) sound.current?.life();
       if (points === 0) navigator.vibrate?.(60);
       if (points === 100) navigator.vibrate?.([30, 40, 30, 40, 90]);
-      setView("result");
+      if (points > 0 && !scene.current?.still) setTimeout(() => setView("result"), LANDING_MS);
+      else setView("result");
     });
   }
 
@@ -378,10 +384,10 @@ export function Game() {
                 />
               )}
               {view === "fall" && lastResult && lastResult.points > 0 && (
-                <Fall
-                  answer={lastResult.countedAs ?? lastResult.typed ?? ""}
+                <Ladder
+                  scene={scene.current!}
+                  falling={lastResult.countedAs ?? lastResult.typed ?? ""}
                   points={lastResult.points}
-                  progress={scene.current!.progress}
                   onPass={(tier) => sound.current?.pass(tier)}
                   onSkip={() => scene.current?.skip()}
                 />
@@ -404,7 +410,7 @@ export function Game() {
                   }}
                 />
               )}
-              <Gauge zone={settings.zone} depth={shown!.state.score * METRES_PER_POINT} endless={state!.mode === "endless"} />
+              {view !== "fall" && <Ladder scene={scene.current!} points={view === "result" ? earned : null} />}
             </main>
           )}
         </div>
@@ -447,8 +453,10 @@ function ZoneToggle({ zone, onChange }: { zone: ZoneId; onChange: (zone: ZoneId)
   );
 }
 
+/** The whole game so far. Each box is one answer, filled by what it scored. */
 function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
   const { state, results } = flight;
+  const round = Math.min(ROUNDS_PER_DAY, flight.round ? state.played + 1 : state.played);
   return (
     <div className="progress">
       {onQuit && (
@@ -457,23 +465,36 @@ function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
         </button>
       )}
       {state.mode === "daily" ? (
-        <ol className="pips" aria-label={`Round ${Math.min(ROUNDS_PER_DAY, state.played + 1)} of ${ROUNDS_PER_DAY}`}>
-          {Array.from({ length: ROUNDS_PER_DAY }, (_, index) => (
-            <li
-              key={index}
-              className={index === state.played && flight.round ? "now" : undefined}
-              style={results[index] ? { background: tierFor(results[index].points).color } : undefined}
-            />
-          ))}
-        </ol>
+        <div className="tally">
+          <p>
+            <span>
+              Round {round} of {ROUNDS_PER_DAY}
+            </span>
+            <b>
+              {state.score}
+              <small>/{MAX_SCORE}</small>
+            </b>
+          </p>
+          <ol className="pips" aria-hidden="true">
+            {Array.from({ length: ROUNDS_PER_DAY }, (_, index) => {
+              const points = results[index]?.points;
+              return (
+                <li key={index} className={points === 0 ? "miss" : index === round - 1 && points === undefined ? "now" : undefined}>
+                  {points ? <i style={{ width: `${points}%`, background: tierFor(points).color }} /> : null}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       ) : (
-        <div className="lives" aria-label={`${state.lives} of ${ENDLESS_LIVES} lives, ${state.meter} of ${ENDLESS_METER} points towards the next`}>
+        <div className="lives" role="group" aria-label={`${state.score} points, ${state.lives} of ${ENDLESS_LIVES} lives, ${state.meter} of ${ENDLESS_METER} points towards the next`}>
           {Array.from({ length: ENDLESS_LIVES }, (_, index) =>
             index < state.lives ? <Heart key={index} size={20} fill="currentColor" /> : <HeartCrack key={index} size={20} className="gone" />,
           )}
           <span className="meter">
             <i style={{ width: `${(state.meter / ENDLESS_METER) * 100}%` }} />
           </span>
+          <b>{state.score}</b>
         </div>
       )}
     </div>

@@ -35,6 +35,9 @@ const PALETTE: Record<string, string> = {
   k: "#2a2145",
 };
 
+/** Rows from the pose down to the soles of the boots. */
+export const BOOTS = BODY.length;
+
 const HALF = 25;
 
 export interface PilotPose {

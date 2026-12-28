@@ -332,18 +332,54 @@ button {
   gap: 12px;
 }
 
+.tally {
+  padding: 4px 8px 8px;
+  background: var(--ink);
+}
+
+.tally p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+.tally b {
+  color: var(--gold);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally small {
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
 .pips {
   display: flex;
-  gap: 5px;
-  padding: 7px;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
   list-style: none;
-  background: var(--ink);
 }
 
 .pips li {
   width: clamp(16px, 5.6vw, 26px);
-  height: 14px;
+  height: 12px;
   background: #1c5a43;
+}
+
+.pips i {
+  display: block;
+  height: 100%;
+}
+
+.pips .miss {
+  background: #7a2f2b;
 }
 
 .pips .now {
@@ -358,6 +394,11 @@ button {
   padding: 7px 10px;
   background: var(--ink);
   color: #ff6b8f;
+}
+
+.lives b {
+  margin-left: 4px;
+  color: var(--gold);
 }
 
 .lives .gone {
@@ -688,67 +729,6 @@ button {
 
 .tier-100 {
   background: linear-gradient(#0c7a52, var(--deep) 55%);
-}
-
-/* Gauge */
-.gauge {
-  position: absolute;
-  z-index: 1;
-  right: 14px;
-  bottom: max(20px, env(safe-area-inset-bottom));
-  height: min(27vh, 230px);
-}
-
-.result ~ .gauge {
-  height: min(16vh, 230px);
-}
-
-.round ~ .gauge {
-  height: clamp(90px, calc(var(--visible) - 330px), 260px);
-}
-
-.gauge-track {
-  position: relative;
-  width: 14px;
-  height: 100%;
-  background: rgb(4 36 24 / 0.75);
-  box-shadow: 0 0 0 3px var(--ink);
-}
-
-.gauge-fill {
-  width: 100%;
-  background: var(--gold);
-  transition: height 1.8s cubic-bezier(0.5, 0, 0.3, 1);
-}
-
-.gauge-mark {
-  position: absolute;
-  right: 0;
-  width: 14px;
-  height: 2px;
-  background: rgb(251 246 230 / 0.6);
-}
-
-.gauge-mark i {
-  display: none;
-}
-
-.gauge-pilot {
-  position: absolute;
-  right: 22px;
-  transition: top 1.8s cubic-bezier(0.5, 0, 0.3, 1);
-}
-
-.gauge-pilot b {
-  position: absolute;
-  right: 0;
-  transform: translateY(-50%);
-  padding: 2px 8px 4px;
-  background: var(--ink);
-  color: var(--gold);
-  font-family: var(--pixel);
-  font-size: 1.1rem;
-  white-space: nowrap;
 }
 
 /* Errors */
@@ -1334,36 +1314,6 @@ button {
     max-height: 100%;
   }
 
-  .gauge,
-  .result ~ .gauge,
-  .round ~ .gauge {
-    top: 110px;
-    right: 210px;
-    bottom: 40px;
-    height: auto;
-  }
-
-  .gauge-mark {
-    width: 20px;
-    right: -6px;
-  }
-
-  .gauge-mark i {
-    display: block;
-    position: absolute;
-    left: 28px;
-    top: -13px;
-    padding: 1px 8px 2px;
-    background: rgb(4 36 24 / 0.8);
-    color: var(--soft);
-    font-style: normal;
-    font-size: 0.95rem;
-    white-space: nowrap;
-  }
-
-  .gauge-mark.passed i {
-    color: var(--gold);
-  }
 }
 
 /* Short screens, or a phone with its keyboard up. */
@@ -1461,7 +1411,7 @@ button {
   font-size: 2.2rem;
 }
 
-/* The fall: tier lines slide up past the answer. */
+/* The ladder: one rung per tier, at the height where that answer lands. */
 .fall {
   position: fixed;
   inset: 0;
@@ -1474,72 +1424,110 @@ button {
   cursor: pointer;
 }
 
-.fall ul {
+.rungs {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  pointer-events: none;
 }
 
-.fall li {
+.rungs li {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 0;
+  color: var(--tier);
+  transition: opacity 0.25s;
+}
+
+.rungs li::before {
+  content: "";
   position: absolute;
   inset: 0 0 auto;
-  border-top: 4px dashed var(--tier);
-  opacity: 0.75;
-  will-change: transform;
+  border-top: 4px dashed;
+  opacity: 0.7;
 }
 
-.fall li.passed {
-  opacity: 0.4;
-}
-
-.fall li span {
+.rungs li span {
   position: absolute;
-  top: 4px;
+  top: 2px;
   right: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px;
+  max-width: 52vw;
+  padding: 3px 10px;
   background: var(--ink);
-  color: var(--tier);
   font-size: 1rem;
+  line-height: 1.1;
+  text-align: left;
+  transform: translateY(-50%);
 }
 
-.fall li b {
+.rungs em {
+  font-style: normal;
+}
+
+.rungs b {
   font-family: "Pixel Digits", var(--pixel);
 }
 
+.rungs .passed {
+  opacity: 0.6;
+}
+
+.waiting li {
+  opacity: 0.6;
+}
+
+.landed li:not(.here) {
+  opacity: 0.5;
+}
+
+.landed .here::before {
+  border-top-style: solid;
+  opacity: 1;
+}
+
+.landed .here span {
+  background: var(--tier);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* The answer hangs on the parachute lines. */
 .fall p {
   position: absolute;
-  left: 50%;
-  max-width: calc(100% - 48px);
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(66vw, 420px);
   margin: 0;
-  padding: 10px 18px;
-  border: 4px solid var(--tier, #fff);
+  padding: 6px 14px 8px;
+  border: 4px solid var(--tier, var(--cream));
   background: var(--ink);
-  color: var(--tier, #fff);
+  color: var(--tier, var(--cream));
   font-family: var(--pixel);
-  font-size: 1.5rem;
-  line-height: 1.15;
+  font-size: 1.35rem;
+  line-height: 1.1;
   overflow-wrap: anywhere;
-  transform: translate(-50%, -50%);
 }
 
 @media (min-width: 900px) {
-  .fall p {
-    left: 70%;
-    max-width: 50%;
+  .rungs {
+    left: 50%;
   }
 
-  .fall li span {
-    right: auto;
-    left: 32px;
+  .rungs li span {
+    right: 32px;
   }
 }
 
-/* On phones the tier labels need the space the gauge takes. */
+/* The cards need the room on phones, and show the tier themselves. */
 @media (max-width: 899px) {
-  .fall ~ .gauge {
+  .flight > .rungs {
     display: none;
   }
 }
