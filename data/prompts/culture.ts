@@ -117,7 +117,7 @@ export const culture = [
     traps: [
       ["Truck driver|rickshaw wala|truck wala|back of a truck", "Published nationwide, on tailgates."],
       ["My ex|ex|my x|shair in my dms", "Two broken hearts and suddenly it's all Jaun Elia captions."],
-      ["ChatGPT|claude|gemini|ai", "Wrote half the country's assignments. Won't be on a stamp."],
+      ["ChatGPT|gemini|ai", "Wrote half the country's assignments. Won't be on a stamp."],
     ],
     chai: "Allama Iqbal|iqbal|muhammad iqbal; Faiz Ahmed Faiz|faiz; Mirza Ghalib|ghalib; Ahmed Faraz|ahmad faraz|faraz; Parveen Shakir; Jaun Elia|john elia; Umera Ahmed|umaira ahmed|umera ahmad",
     galli: "Saadat Hasan Manto|manto; Habib Jalib|jalib; Bulleh Shah|bulle shah|baba bulleh shah; Ashfaq Ahmed|ashfaq ahmad; Bano Qudsia; Mir Taqi Mir|meer taqi meer|mir; Mohsin Naqvi; Waris Shah; Nimra Ahmed|nemrah ahmed; Mohsin Hamid; Wasi Shah; Munir Niazi; Ismat Chughtai; Amjad Islam Amjad; Shah Abdul Latif Bhittai|shah abdul latif|bhittai; Sultan Bahu; Mumtaz Mufti; Nasir Kazmi; Patras Bokhari|patras bukhari; Ibn-e-Insha|ibn e insha|ibne insha; Hashim Nadeem; Tehzeeb Hafi",
