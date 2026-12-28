@@ -641,6 +641,18 @@ button {
   opacity: 1;
 }
 
+@media (max-width: 420px) {
+  .track li:not(.here) b {
+    display: none;
+  }
+}
+
+/* Long results scroll on short phones, so the way on stays in reach. */
+.result > .wide {
+  position: sticky;
+  bottom: 0;
+}
+
 .gem strong {
   color: #4dffb0;
 }

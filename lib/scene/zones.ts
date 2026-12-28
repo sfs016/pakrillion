@@ -244,7 +244,7 @@ function buildK2(w: number, h: number): Zone {
   puff(330, 0.62, 84, 0.95, 5, 1.1);
   puff(470, 0.2, 60, 1.1, 6, -1.5);
   puff(640, 0.6, 52, 1, 7, 1.3);
-  const sea: Layer = { image: cloudSea(w, 150, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.86, speed: 0.62 };
+  const sea: Layer = { image: cloudSea(w, 84, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.86, speed: 0.62 };
 
   return {
     sky: skyLayer(w, h, 0.12, ["#1b2f73", "#2f5fb0", "#5c9fd9", "#a8d6ea", "#ffe9c4", "#ffcfa3"], 0.006),
@@ -270,7 +270,7 @@ function cloudSea(w: number, h: number, colours: string[]): HTMLCanvasElement {
   paint(ctx, w, h, (x, y) => {
     const e = edge(x);
     if (y < e) return null;
-    const fade = (y - h * 0.6) / (h * 0.4);
+    const fade = (y - h * 0.42) / (h * 0.58);
     if (fade > bayer(x, y)) return null;
     const t = (y - e) / 26 + (noise(x / 9, y / 4, 78) - 0.5) * 0.7;
     return t < 0.18 ? top : t < 0.62 ? mid : low;
