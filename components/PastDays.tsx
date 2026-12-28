@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, House } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ROUNDS_PER_DAY } from "@/lib/config";
 import { dayLabel } from "@/lib/day";
 import { saves, type PlayerRecord } from "@/lib/saves";
@@ -18,18 +18,28 @@ interface Props {
 
 const PAGE = 14;
 
+/** Where the list was left, for coming back from a day. */
+const left = { shown: PAGE, scroll: 0 };
+
 /** Every Descent so far. Finished ones open; the rest can still be flown, answers unseen. */
 export function PastDays({ today, record, busy, onHome, onOpen }: Props) {
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useState(left.shown);
+  const list = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    list.current!.scrollTop = left.scroll;
+  }, []);
   const days = useMemo(
     () => Array.from({ length: Math.min(shown, today) }, (_, index) => today - index).map((day) => ({ day, flight: saves.daily(day) })),
     [today, shown],
   );
   return (
-    <main className="log">
+    <main ref={list} className="log" onScroll={(event) => (left.scroll = event.currentTarget.scrollTop)}>
       <div className="log-inner">
         <header className="log-top">
-          <button type="button" className="icon-button" onClick={onHome} aria-label="Home">
+          <button type="button" className="icon-button" onClick={() => {
+              Object.assign(left, { shown: PAGE, scroll: 0 });
+              onHome();
+            }} aria-label="Home">
             <House size={20} />
           </button>
           <h1>Past days</h1>
@@ -70,7 +80,7 @@ export function PastDays({ today, record, busy, onHome, onOpen }: Props) {
           ))}
         </ol>
         {shown < today && (
-          <button type="button" className="button plain wide" onClick={() => setShown(shown + PAGE)}>
+          <button type="button" className="button plain wide" onClick={() => setShown((left.shown = shown + PAGE))}>
             Show earlier days
           </button>
         )}

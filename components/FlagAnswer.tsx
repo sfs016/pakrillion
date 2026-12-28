@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { MAX_ANSWER_LENGTH, MAX_NOTE_LENGTH } from "@/lib/config";
+import { reveal } from "@/lib/reveal";
 import type { RoundResult } from "@/lib/types";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 const sent = new Set<string>();
 
 export function FlagAnswer({ token, result, suggest = false }: Props) {
+  const form = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
@@ -58,6 +60,9 @@ export function FlagAnswer({ token, result, suggest = false }: Props) {
       )}
       {open && (
         <form
+          ref={form}
+          // The keyboard covers half a phone, so wait for it before scrolling.
+          onFocus={() => setTimeout(() => form.current && reveal(form.current), 350)}
           onSubmit={async (event) => {
             event.preventDefault();
             if (busy || !answer.trim()) return;
