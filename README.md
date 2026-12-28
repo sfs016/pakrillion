@@ -31,7 +31,7 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 | `REVIEW_KEY` | With the store | The password for `/review`. 12 characters or more. |
 | `GEMINI_API_KEY` or `OPENAI_API_KEY` | Optional | An AI judge for answers the bank doesn't know. It costs money per call. |
 
-`SITE_URL` in `lib/config.ts` is `https://pakrillion.com`. Change it if the address changes.
+`SITE_URL` in `lib/config.ts` is the address used in link previews. Set `NEXT_PUBLIC_SITE_URL` to change it. Shared results use the address the player is on.
 
 ## Scoring
 
