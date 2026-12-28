@@ -556,6 +556,52 @@ button {
   text-decoration: none;
 }
 
+.crowd {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.flag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  font-size: 0.95rem;
+}
+
+.flag .link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.flag p {
+  flex-basis: 100%;
+  color: var(--soft);
+}
+
+.flag form {
+  display: grid;
+  flex-basis: 100%;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+/* 16px keeps iPhones from zooming in on focus. */
+.flag input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 0;
+  background: var(--ink);
+  font-size: 16px;
+}
+
+.flag form .button {
+  justify-self: start;
+}
+
 .gem {
   display: flex;
   gap: 10px;
@@ -565,8 +611,50 @@ button {
   font-size: 0.97rem;
 }
 
+.track {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding: 6px 8px;
+  list-style: none;
+  background: var(--ink);
+}
+
+.track li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  color: var(--soft);
+  opacity: 0.45;
+}
+
+.track b {
+  font-family: "Pixel Digits", var(--pixel);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.track .here {
+  background: var(--tier);
+  color: var(--ink);
+  opacity: 1;
+}
+
+@media (max-width: 420px) {
+  .track li:not(.here) b {
+    display: none;
+  }
+}
+
+/* Long results scroll on short phones, so the way on stays in reach. */
+.result > .wide {
+  position: sticky;
+  bottom: 0;
+}
+
 .gem strong {
-  color: var(--gold);
+  color: #4dffb0;
 }
 
 .examples {
@@ -599,7 +687,7 @@ button {
 }
 
 .tier-100 {
-  background: linear-gradient(#5a3b05, var(--deep) 55%);
+  background: linear-gradient(#0c7a52, var(--deep) 55%);
 }
 
 /* Gauge */
@@ -721,8 +809,15 @@ button {
   margin-top: 10px;
 }
 
+.sheet h3 {
+  margin-top: 18px;
+  font-family: var(--pixel);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
 .ladder {
-  margin: 14px 0;
+  margin: 6px 0 14px;
   padding: 0;
   list-style: none;
 }
@@ -740,6 +835,13 @@ button {
   flex: 1;
 }
 
+.ladder strong {
+  color: var(--tier);
+  font-family: var(--pixel);
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
 .ladder small,
 .switch small {
   display: block;
@@ -750,7 +852,7 @@ button {
 .ladder b {
   font-family: var(--pixel);
   font-size: 1.5rem;
-  color: var(--gold);
+  color: var(--tier);
 }
 
 .zones {
@@ -850,7 +952,7 @@ button {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  background: linear-gradient(rgb(4 36 24 / 0.5), rgb(4 36 24 / 0.94) 340px);
+  background: rgb(4 30 20 / 0.93);
 }
 
 .log-inner {
@@ -871,59 +973,178 @@ button {
   font-weight: 500;
 }
 
+.log section,
+.log figure {
+  margin: 0 0 30px;
+}
+
 .total {
   display: grid;
-  justify-items: center;
-  margin-top: 14px;
-  text-align: center;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 8px 16px;
+  margin-top: 26px;
 }
 
 .total h1 {
-  margin-top: 8px;
   font-family: var(--pixel);
-  font-size: clamp(3.8rem, 20vw, 6.4rem);
-  white-space: nowrap;
+  font-size: clamp(5rem, 25vw, 7.5rem);
   font-weight: 700;
-  line-height: 0.95;
-  text-shadow:
-    0 4px var(--ink),
-    4px 0 var(--ink),
-    -4px 0 var(--ink),
-    0 -4px var(--ink),
-    0 8px var(--ink);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
 }
 
-.total h1 span {
-  font-size: 0.5em;
-}
-
-.total p {
-  margin-top: 12px;
-  text-shadow: 0 1px 3px var(--ink);
+.total h1 small {
+  display: block;
+  margin-top: 14px;
+  color: var(--soft);
+  font-family: var(--text);
+  font-size: 1rem;
+  font-weight: 450;
+  line-height: 1.2;
+  letter-spacing: 0;
 }
 
 .total .rank {
-  padding: 4px 16px 7px;
-  background: var(--tier);
-  color: var(--ink);
-  font-family: var(--pixel);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.1;
-  text-shadow: none;
+  display: grid;
+  justify-items: end;
+  max-width: 11rem;
+  text-align: right;
 }
 
-.strip {
+.total .rank strong {
+  margin-top: 8px;
+  color: var(--tier);
+  font-family: var(--pixel);
+  font-size: 1.6rem;
+  line-height: 1.05;
+}
+
+.total .rank span {
+  margin-top: 3px;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.total .line {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  font-size: 1.1rem;
+}
+
+.drops figcaption {
   display: flex;
-  gap: 8px;
-  margin-top: 16px;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+
+.drops h2 {
+  color: var(--cream);
+}
+
+.drops ol {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  height: 190px;
+  padding: 0;
+  list-style: none;
+  border-top: 4px solid var(--line);
+  background: repeating-linear-gradient(transparent 0 38px, rgb(196 220 203 / 0.13) 38px 40px);
+}
+
+.drops li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.drops li i {
+  width: 4px;
+  height: calc(var(--drop) * 160px);
+  background: var(--tier);
+  transform-origin: top;
+  animation: unroll 700ms steps(14) calc(var(--i) * 70ms) backwards;
+}
+
+.drops .pixel-icon {
+  animation: arrive 300ms steps(4) calc(var(--i) * 70ms + 600ms) backwards;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.ranks {
+  padding: 0;
+  list-style: none;
+}
+
+.ranks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  color: var(--soft);
+}
+
+.ranks li:not(.here, .done) .pixel-icon {
+  opacity: 0.45;
+}
+
+.ranks strong {
+  flex: 1;
+  color: var(--tier);
+  font-family: var(--pixel);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.ranks small {
+  margin-left: 6px;
+  color: var(--soft);
+  font-family: var(--text);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.ranks span {
+  font-variant-numeric: tabular-nums;
+}
+
+.ranks .here {
+  background: var(--tier);
+  color: var(--ink);
+}
+
+.ranks .here :is(strong, small) {
+  color: var(--ink);
+}
+
+.ranks em {
+  padding: 0 8px 2px;
+  background: var(--ink);
+  color: var(--tier);
+  font-family: var(--pixel);
+  font-style: normal;
+}
+
+.hint {
+  margin: 8px 0;
+  color: var(--soft);
 }
 
 .share {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 20px 0;
+  margin: 0 0 30px;
 }
 
 .share .button {
@@ -941,9 +1162,7 @@ button {
 }
 
 .curve {
-  margin: 0 0 24px;
-  padding: 14px 16px;
-  background: var(--deep);
+  padding: 0;
 }
 
 .curve strong {
@@ -983,9 +1202,10 @@ button {
 }
 
 .log h2 {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-family: var(--pixel);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
+  font-weight: 500;
 }
 
 .rounds {
@@ -994,56 +1214,68 @@ button {
 }
 
 .rounds > li {
-  display: flex;
-  gap: 14px;
-  padding: 16px 0 8px;
-  border-top: 2px solid var(--line);
+  border-bottom: 2px solid var(--panel);
 }
 
-.rounds > li > div {
+.rounds summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.rounds summary::-webkit-details-marker {
+  display: none;
+}
+
+.rounds summary > span {
   flex: 1;
   min-width: 0;
-}
-
-.rounds h3 {
-  color: var(--soft);
-  font-size: 0.97rem;
-  font-weight: 450;
-  line-height: 1.3;
-}
-
-.rounds .answer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  margin: 2px 0 6px;
-  font-size: 1.15rem;
-  font-weight: 650;
   overflow-wrap: anywhere;
 }
 
-.rounds .missed {
-  font-size: 0.95rem;
-}
-
-.rounds .missed b {
-  color: var(--gold);
-}
-
-.log-foot {
-  margin-top: 16px;
-  text-align: center;
-}
-
-.log-foot p {
-  margin-bottom: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.log-foot span {
+.rounds summary small {
   display: block;
-  color: var(--gold);
+  color: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.rounds summary strong {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.rounds summary b {
+  color: var(--tier);
+  font-family: var(--pixel);
+  font-size: 1.4rem;
+}
+
+.rounds summary svg:last-child {
+  flex: none;
+  color: var(--soft);
+}
+
+.rounds details[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.more-on {
+  padding: 0 0 12px 42px;
+  font-size: 0.97rem;
+}
+
+.more-on p strong {
+  color: #4dffb0;
+}
+
+.log-foot .stats {
+  margin-bottom: 18px;
+  padding-top: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (min-width: 900px) {
@@ -1169,6 +1401,18 @@ button {
   }
   70% {
     transform: scale(1.25);
+  }
+}
+
+@keyframes unroll {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
   }
 }
 

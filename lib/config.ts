@@ -1,5 +1,5 @@
-/** Where shared results point. Override with NEXT_PUBLIC_SITE_URL when the game moves. */
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pakrillion.com";
+/** The public address, for link previews. Override with NEXT_PUBLIC_SITE_URL when the game moves. */
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://pakrillion.vercel.app";
 
 /** Game rules that both the browser and the server need. Change them here. */
 export const ROUNDS_PER_DAY = 7;
@@ -11,6 +11,8 @@ export const LATE_GRACE_MS = 4_000;
 /** Extra time given once per round while the player decides on "Did you mean?" */
 export const SUGGEST_BONUS_MS = 8_000;
 export const MAX_ANSWER_LENGTH = 60;
+/** Longest explanation sent with a suggested answer. */
+export const MAX_NOTE_LENGTH = 200;
 export const METRES_PER_POINT = 10;
 export const MAX_DEPTH = 7_000;
 export const ENDLESS_LIVES = 3;

@@ -1,7 +1,6 @@
 "use client";
 
 import type { PlayerRecord, Settings } from "@/lib/saves";
-import { metres } from "@/lib/share";
 import { ZONES, type ZoneId } from "@/lib/zones";
 import { PixelIcon } from "./PixelIcon";
 import { Sheet } from "./Sheet";
@@ -28,7 +27,7 @@ export function SettingsSheet({ settings, record, onChange, onClose }: Props) {
       </fieldset>
       <label className="switch">
         <span>
-          <strong>Allow retry on unrecognised answers</strong>
+          <strong>Second chances</strong>
           <small>If we don’t know your answer, try another while the clock runs.</small>
         </span>
         <input type="checkbox" role="switch" checked={settings.retry} onChange={(event) => onChange({ retry: event.target.checked })} />
@@ -39,6 +38,20 @@ export function SettingsSheet({ settings, record, onChange, onClose }: Props) {
           <small>Wind, tabla and the odd buzzer.</small>
         </span>
         <input type="checkbox" role="switch" checked={!settings.muted} onChange={(event) => onChange({ muted: !event.target.checked })} />
+      </label>
+      <label className="switch">
+        <span>
+          <strong>Calm mode</strong>
+          <small>Holds the background still. No snow, petals or swaying.</small>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.calm} onChange={(event) => onChange({ calm: event.target.checked })} />
+      </label>
+      <label className="switch">
+        <span>
+          <strong>Link in shared results</strong>
+          <small>Adds the game’s address under your score.</small>
+        </span>
+        <input type="checkbox" role="switch" checked={settings.link} onChange={(event) => onChange({ link: event.target.checked })} />
       </label>
       <dl className="stats">
         <div>
@@ -51,11 +64,11 @@ export function SettingsSheet({ settings, record, onChange, onClose }: Props) {
         </div>
         <div>
           <dt>Best Daily</dt>
-          <dd>{metres(record.bestDaily)} m</dd>
+          <dd>{record.bestDaily}</dd>
         </div>
         <div>
           <dt>Best Endless</dt>
-          <dd>{metres(record.bestEndless)} m</dd>
+          <dd>{record.bestEndless}</dd>
         </div>
       </dl>
     </Sheet>

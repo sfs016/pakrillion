@@ -9,17 +9,17 @@ const ART: Record<string, Art> = {
     palette: { o: "#5b2342", m: "#ffd0de", h: "#e5386d", d: "#a81f4b", y: "#ffb224" },
     rows: ["..oo....oo..", ".omo....omo.", ".omo....omo.", ".ommo..ommo.", "..ommoommo..", "...ommmmo...", "....ohho....", "....ohdo....", "...yyyyyy...", "....ohdo....", "....ohdo....", ".....oo....."],
   },
-  cricket: {
-    palette: { o: "#4a2c17", w: "#f0c98d", d: "#c8935a", h: "#e5386d", r: "#d8322f", l: "#ffb3a6" },
-    rows: ["..........hh", ".........hh.", "........oo..", "......owwo..", ".....owwdo..", "....owwdo...", "...owwdo....", "..owwdo.....", ".owwdo..rr..", ".owdo..rlrr.", "..oo...rrrr.", "........rr.."],
+  house: {
+    palette: { o: "#17375c", r: "#e5386d", d: "#a81f4b", w: "#fff3da", s: "#d8c4a4", k: "#7a4a2b", b: "#7cc8ff", g: "#ffc93d" },
+    rows: [".....oo.....", "....orro....", "...orrrdo...", "..orrrrrdo..", ".orrrrrrrdo.", "orrrrrrrrrdo", "oowwwwwwwsoo", ".owbbwkkwso.", ".owbbwkkwso.", ".owwwwkgwso.", ".owwwwkkwso.", ".oooooooooo."],
+  },
+  turban: {
+    palette: { o: "#3b2466", v: "#c3a6ff", l: "#e6d9ff", d: "#8a63d6", g: "#ffc93d", f: "#d9a06f", k: "#2a1c3f" },
+    rows: [".......gg...", "......gggo..", "...ooovvgo..", "..olvvdvvvo.", ".olvvdvvdvvo", ".ovvdvvdvvdo", ".odvggvvvdoo", "..oogoooodo.", "..offffffo..", "..ofkffkfo..", "..offkkffo..", "...offffo..."],
   },
   gem: {
-    palette: { o: "#125a6b", a: "#d8fdff", b: "#6fe0e6", c: "#2fb0c4", d: "#1c7f96" },
+    palette: { o: "#0a5a3c", a: "#e6fff3", b: "#6dffbd", c: "#22cf85", d: "#0f9a60" },
     rows: ["............", "..oooooooo..", ".oaabbbbcco.", "oaabbbbbccdo", "oooooooooooo", "oabbabbccddo", ".oabbabcddo.", "..obbabcdo..", "...obbcdo...", "....obdo....", ".....oo.....", "............"],
-  },
-  summit: {
-    palette: { o: "#2c3866", s: "#ffffff", b: "#a9c0f0", r: "#6a75ad", d: "#454f86", f: "#12b36b", p: "#ffe08a" },
-    rows: ["......pff...", "......pff...", "......p.....", ".....oso....", "....ossbo...", "....osbbo...", "...osrbrdo..", "..osrrbrddo.", "..orrrrdddo.", ".orrsrrdbddo", "orrrrrrddddo", "oooooooooooo"],
   },
   crown: {
     palette: { o: "#7a4a08", g: "#ffc93d", l: "#fff0a8", d: "#e0962a", r: "#e5386d", e: "#12b36b" },
@@ -45,10 +45,10 @@ const BY_POINTS: Record<number, IconName> = {
   0: "miss",
   10: "chai",
   15: "jugaad",
-  30: "cricket",
-  60: "gem",
-  85: "summit",
-  100: "crown",
+  30: "house",
+  60: "turban",
+  85: "crown",
+  100: "gem",
 };
 
 export function PixelIcon({ name, size = 36 }: { name: IconName; size?: number }) {

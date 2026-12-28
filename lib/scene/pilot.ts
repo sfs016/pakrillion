@@ -1,3 +1,4 @@
+import type { Drift, Fluff } from "./drift";
 import { line, sprite } from "./raster";
 
 const BODY = [
@@ -46,20 +47,32 @@ export interface PilotPose {
   speed: number;
 }
 
-/** The canopy is the flag: a white panel at the hoist, crescent on green. */
-export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose): void {
-  const { x, y, time, bank, speed } = pose;
+/** Columns across the canopy. */
+export const CANOPY = HALF * 2 + 1;
+
+/** Where the canopy is right now, so snow can land on it. `top` takes a column from 0. */
+export function canopyAt({ x, y, time, bank, speed }: PilotPose): { left: number; top: (column: number) => number } {
   const flutter = 0.7 + speed * 1.5;
   const canopyY = Math.round(y - 33 - speed * 2);
-  const canopyX = x + bank * 7;
+  return {
+    left: Math.round(x + bank * 7 - HALF),
+    top: (column) => {
+      const i = column - HALF;
+      const u = i / HALF;
+      const wave = Math.sin(time * (3 + speed * 6) + i * 0.35) * flutter * (0.35 + Math.abs(u) * 0.8);
+      return canopyY - Math.round((1 - u * u) * 15 - wave * 0.6 - u * bank * 5);
+    },
+  };
+}
+
+/** The canopy is the flag: a white panel at the hoist, crescent on green. */
+export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift: Drift, fluff: Fluff): void {
+  const { x, y, time, bank, speed } = pose;
+  const canopy = canopyAt(pose);
+  const canopyX = canopy.left + HALF;
   const bodyX = Math.round(x - 5 - bank * 3 + Math.sin(time * 1.6) * 0.8);
 
-  const under: number[] = [];
-  const columnY = (i: number) => {
-    const u = i / HALF;
-    const wave = Math.sin(time * (3 + speed * 6) + i * 0.35) * flutter * (0.35 + Math.abs(u) * 0.8);
-    return canopyY - Math.round((1 - u * u) * 15 - wave * 0.6 - u * bank * 5);
-  };
+  const columnY = (i: number) => canopy.top(i + HALF);
 
   // Suspension lines go behind everything.
   ctx.fillStyle = "rgba(255,255,255,.62)";
@@ -85,8 +98,8 @@ export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose): void 
       ctx.fillStyle = colour;
       ctx.fillRect(px, top + row, 1, 1);
     }
-    under[i + HALF] = top + height;
   }
+  drift.draw(ctx, canopy.left, canopy.top, fluff);
   // Crescent and star.
   const mark = ["..##...#.", ".##...###", "##.....#.", "##.......", "##.....#.", ".##..##..", "..###...."];
   mark.forEach((row, dy) => {

@@ -8,7 +8,6 @@ import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "
 import { dayLabel, dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
 import { fallSeconds, Scene } from "@/lib/scene/scene";
-import { metres } from "@/lib/share";
 import { tierFor } from "@/lib/tiers";
 import type { GradeResponse, Mode } from "@/lib/types";
 import { ZONES, type ZoneId } from "@/lib/zones";
@@ -48,7 +47,8 @@ export function Game() {
   const stage = useRef<HTMLDivElement>(null);
   const keyboardKeeper = useRef<HTMLInputElement>(null);
   const typed = useRef("");
-  const lastPrompt = useRef("");
+  /** Answers rejected so far this round, so the player can still ask for them to count. */
+  const tried = useRef<string[]>([]);
 
   // First paint: load saves, build the scene.
   useEffect(() => {
@@ -61,6 +61,7 @@ export function Game() {
     sound.current = new Sound(loaded.muted);
     const built = new Scene(canvas.current!);
     built.setZone(loaded.zone);
+    built.setCalm(loaded.calm);
     scene.current = built;
     setMounted(true);
     return () => built.destroy();
@@ -129,6 +130,7 @@ export function Game() {
     sound.current?.setMuted(merged.muted);
     sound.current?.click();
     scene.current?.setZone(merged.zone);
+    scene.current?.setCalm(merged.calm);
   }
 
   function keep(next: Flight) {
@@ -155,6 +157,7 @@ export function Game() {
     try {
       const next = await api.next(current.token);
       typed.current = "";
+      tried.current = [];
       setSuggestion(null);
       setNotice(null);
       setLifeRestored(false);
@@ -197,13 +200,14 @@ export function Game() {
   }
 
   function land(done: Extract<GradeResponse, { status: "done" }>, before: Flight) {
-    lastPrompt.current = before.round?.promptId ?? "";
+    const result = { ...done.result, tried: tried.current };
+    tried.current = [];
     const next: Flight = {
       token: done.token,
       state: done.state,
       round: null,
       // Endless flights can be long; the log only shows the latest rounds.
-      results: [...before.results, done.result].slice(before.state.mode === "daily" ? 0 : -12),
+      results: [...before.results, result].slice(before.state.mode === "daily" ? 0 : -12),
       standing: done.standing,
     };
     setLifeRestored(done.lifeRestored);
@@ -238,6 +242,7 @@ export function Game() {
       const reply = await api.grade({ token: flight.token, answer: text, confirm, allowRetry: settings.retry });
       if (reply.status === "retry") {
         sound.current?.retry();
+        if (text && !tried.current.includes(text)) tried.current.push(text);
         setNotice((old) => ({ id: (old?.id ?? 0) + 1, text: reply.message }));
         setSuggestion(null);
       } else if (reply.status === "suggest") {
@@ -296,7 +301,7 @@ export function Game() {
       <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
 
       {view === "log" && flight ? (
-        <FlightLog flight={flight} zone={settings.zone} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+        <FlightLog flight={flight} zone={settings.zone} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
       ) : (
         <div ref={stage} className={`stage at-${view}`}>
           <header className="top">
@@ -329,15 +334,15 @@ export function Game() {
                 <p>The Daily Descent</p>
               </div>
               <div className="launch">
-                <p className="pitch">Seven questions. The rarer your answer, the further you fly.</p>
-                <button type="button" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
+                <p className="pitch">Seven questions. The rarer your answer, the higher you score.</p>
+                <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
                   {busy ? "Opening the hatch" : today?.state.over ? "See today’s flight log" : today ? "Resume today’s descent" : "Jump"}
                 </button>
                 <p className="when">
                   {mounted &&
                     (today?.state.over ? (
                       <>
-                        You flew {metres(today.state.score)} m. Next Descent in <Countdown />
+                        You scored {today.state.score}. Next Descent in <Countdown />
                       </>
                     ) : (
                       `Descent #${day}, ${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`
@@ -387,9 +392,7 @@ export function Game() {
                   result={lastResult}
                   lifeRestored={lifeRestored}
                   last={state!.over}
-                  onReport={() => {
-                    if (lastResult.typed) void api.report(lastPrompt.current, lastResult.typed).catch(() => {});
-                  }}
+                  token={flight!.token}
                   onNext={() => {
                     if (busy) return;
                     if (state!.over) {

@@ -15,6 +15,8 @@ export interface Layer {
   speed: number;
   /** Sideways drift in pixels per second; the layer wraps around. */
   drift?: number;
+  /** A kite can be cut loose with a tap. */
+  kite?: boolean;
 }
 
 export interface Zone {
@@ -22,8 +24,24 @@ export interface Zone {
   skySpeed: number;
   back: Layer[];
   front: Layer[];
-  /** Colour of ambient specks: snow, or fireflies. */
-  specks: "snow" | "fireflies";
+}
+
+const GLYPHS: Record<string, string> = {
+  K: "101101110101101",
+  "1": "010110010010111",
+  "2": "111001111100111",
+  "6": "111100111101111",
+  "8": "111101111101111",
+};
+
+/** Capitals three pixels wide, for signs. */
+function tinyText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, colour: string): void {
+  ctx.fillStyle = colour;
+  Array.from(text, (letter, at) => {
+    Array.from(GLYPHS[letter] ?? "", (dot, i) => {
+      if (dot === "1") ctx.fillRect(x + at * 4 + (i % 3), y + Math.floor(i / 3), 1, 1);
+    });
+  });
 }
 
 /** Places something that stands on the ground when the pilot lands. */
@@ -66,39 +84,76 @@ function ridge(w: number, h: number, seed: number, rough: number, snowLine: numb
 
 function buildK2(w: number, h: number): Zone {
   const ground = Math.round(h * GROUND);
-  const wide = w / 130;
 
-  // K2 itself: a steep pyramid, sunlit on the left and blue in the shade.
-  const speed = 0.34;
-  const peakTop = Math.round(h * 0.6);
+  // K2 itself, as seen from Concordia: a lone, steep pyramid of dark rock,
+  // sunlit on one side, with the Shoulder stepping out below the summit.
+  const speed = 0.3;
+  const wideScreen = w > 220;
+  const summitPad = 16;
+  const peakTop = Math.round(h * (wideScreen ? 0.5 : 0.56)) - summitPad;
   const massH = Math.ceil(ground - peakTop + TRAVEL * speed + 24);
   const [mountain, m] = makeCanvas(w, massH);
-  const apex = w * (w > 220 ? 0.66 : 0.7);
+  const apex = Math.round(w * (wideScreen ? 0.64 : 0.7));
   const sun = hex("#fff3d9");
-  const snow = hex("#e3eefc");
-  const blue = hex("#8fb1e2");
-  const deep = hex("#5a7dbd");
-  const rockLit = hex("#7f6f86");
-  const rock = hex("#56506f");
-  const rockDark = hex("#37375a");
-  const slopeL = 0.62 + 0.24 * wide;
-  const slopeR = 0.5 + 0.2 * wide;
-  paint(m, w, massH, (x, y) => {
-    const jag = (noise(y / 9, 1, 4) - 0.5) * 12 + (noise(y / 3, 2, 4) - 0.5) * 4;
-    const shoulder = y > 46 ? Math.min(22, (y - 46) * 0.9) : 0;
-    const left = apex - y * slopeL - jag * Math.min(1, y / 20) - shoulder * 0.7;
-    const right = apex + y * slopeR + jag * Math.min(1, y / 20) + shoulder;
+  const snow = hex("#f1f0f4");
+  const blue = hex("#9dbbe8");
+  const deep = hex("#6c8dcb");
+  const rockLit = hex("#a07f78");
+  const rock = hex("#6d5c73");
+  const rockDark = hex("#3d3b60");
+  const rockInk = hex("#2c2c4d");
+  const steep = wideScreen ? 1 : 0.62;
+  paint(m, w, massH, (x, row) => {
+    const y = row - summitPad;
+    if (y < 0) return null;
+    const jag = ((noise(y / 8, 1, 4) - 0.5) * 9 + (noise(y / 2.5, 2, 4) - 0.5) * 4) * Math.min(1, y / 14);
+    const flare = Math.max(0, y - 70) * 0.35;
+    const step = Math.min(1, Math.max(0, (y - 21) / 7)) * 13;
+    const left = apex - 1 - (y * 0.86 + flare) * steep - jag;
+    const right = apex + 1 + (y * 0.74 + step + flare) * steep + jag;
     if (x < left || x > right) return null;
-    const crest = apex + (noise(y / 22, 5, 2) - 0.5) * (8 + y * 0.32) + y * 0.06;
-    const lit = x < crest + (noise(x / 7, y / 7, 8) - 0.5) * 12;
-    const streak = noise((x + y * (lit ? 0.7 : -0.7)) / 5, y / 17, 3);
-    const bands = noise(x / 24, (y + x * 0.25) / 7, 6);
-    const rocky = streak * 0.62 + bands * 0.5 + Math.min(0.14, y / 1600) + (bayer(x, y) - 0.5) * 0.07;
-    if (rocky > 0.72) return lit ? rock : rockDark;
-    if (rocky > 0.655) return lit ? rockLit : rock;
-    if (lit) return streak < 0.42 || y < 14 ? sun : snow;
-    return streak < 0.46 ? blue : deep;
+    // The spine zigzags down from the summit and splits light from shade.
+    const spine = apex + Math.abs(((y / 17) % 2) - 1) * Math.min(9, y * 0.3) - 3 + y * 0.05;
+    const lit = x < spine;
+    // Gullies fan out from the summit; rock bands cross them, tilted.
+    const fan = (x - apex) / (y + 12);
+    const gully = noise(fan * 13 + 40, y / 30, 3);
+    const band = noise(x / 40, (y + (x - apex) * 0.34) / 6.5, 6);
+    const grain = (bayer(x, row) - 0.5) * 0.08;
+    const cap = Math.max(0, 1 - y / 26) * 0.3;
+    // The Black Pyramid: a dark wedge on the right-hand ridge.
+    const wedge = !lit && y > 46 && y < 112 && x > right - 6 - (y - 46) * 0.62 && x < right - 2 ? 0.24 : 0;
+    const rocky = gully * 0.62 + band * 0.52 + wedge + grain - cap;
+    if (x - left < 2 || right - x < 2) return lit ? sun : blue;
+    if (rocky > 0.68) return lit ? rock : rockInk;
+    if (rocky > 0.545) return lit ? rockLit : rockDark;
+    if (lit) return gully < 0.4 || y < 12 ? sun : snow;
+    return gully < 0.42 ? blue : deep;
   });
+  // Wind tears a plume of snow off the top.
+  for (let i = 3; i < 46; i++) {
+    const lift = Math.round(Math.sin(i / 7) * 1.5 - i * 0.12);
+    const thick = 1 + Math.round(noise(i / 5, 0, 15) * 4 * (1 - i / 60));
+    for (let k = 0; k < thick; k++) {
+      if (bayer(i, k) < i / 48) continue;
+      m.fillStyle = k ? "#dfeafb" : "#ffffff";
+      m.fillRect(apex + i, summitPad + 1 + lift + k, 1, 1);
+    }
+  }
+  // A flag on the summit, and a sign so nobody mistakes it for another mountain.
+  m.fillStyle = "#4a3b2a";
+  m.fillRect(apex, summitPad - 13, 1, 15);
+  m.fillStyle = "#ffffff";
+  m.fillRect(apex - 12, summitPad - 13, 3, 7);
+  m.fillStyle = "#0f9a5a";
+  m.fillRect(apex - 9, summitPad - 13, 9, 7);
+  m.fillStyle = "#ffffff";
+  for (const [fx, fy] of [[-6, 2], [-7, 3], [-6, 4], [-5, 4], [-4, 3], [-4, 1]]) m.fillRect(apex + fx, summitPad - 13 + fy, 1, 1);
+  const label = "K2 8611";
+  const signX = apex - label.length * 4 - 16;
+  m.fillStyle = "#042418";
+  m.fillRect(signX, summitPad + 2, label.length * 4 + 5, 11);
+  tinyText(m, label, signX + 3, summitPad + 5, "#ffc93d");
 
   const far = ridge(w, 120, 21, 1, 0.42, ["#d9e6fa", "#a9c4ea", "#8fb0dd", "#7f9fd0"]);
   const near = ridge(w, 150, 5, 1.2, 0.3, ["#f2f7ff", "#a8c3ea", "#5c6790", "#444d78"]);
@@ -189,7 +244,7 @@ function buildK2(w: number, h: number): Zone {
   puff(330, 0.62, 84, 0.95, 5, 1.1);
   puff(470, 0.2, 60, 1.1, 6, -1.5);
   puff(640, 0.6, 52, 1, 7, 1.3);
-  const sea: Layer = { image: cloudSea(w, 150, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.84, speed: 0.62 };
+  const sea: Layer = { image: cloudSea(w, 84, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.86, speed: 0.62 };
 
   return {
     sky: skyLayer(w, h, 0.12, ["#1b2f73", "#2f5fb0", "#5c9fd9", "#a8d6ea", "#ffe9c4", "#ffcfa3"], 0.006),
@@ -197,13 +252,13 @@ function buildK2(w: number, h: number): Zone {
     back: [
       { image: far, x: 0, y: h * 0.72, speed: 0.12 },
       { image: near, x: 0, y: grounded(ground + 40, 150, 0.22), speed: 0.22 },
+      ...clouds.slice(0, 2),
       { image: mountain, x: 0, y: peakTop, speed },
       sea,
-      ...clouds.slice(0, 4),
+      ...clouds.slice(2, 4),
       { image: camp, x: 0, y: ground - 52 + TRAVEL, speed: 1 },
     ],
     front: [...cliffs, ...clouds.slice(4)],
-    specks: "snow",
   };
 }
 
@@ -215,7 +270,7 @@ function cloudSea(w: number, h: number, colours: string[]): HTMLCanvasElement {
   paint(ctx, w, h, (x, y) => {
     const e = edge(x);
     if (y < e) return null;
-    const fade = (y - h * 0.6) / (h * 0.4);
+    const fade = (y - h * 0.42) / (h * 0.58);
     if (fade > bayer(x, y)) return null;
     const t = (y - e) / 26 + (noise(x / 9, y / 4, 78) - 0.5) * 0.7;
     return t < 0.18 ? top : t < 0.62 ? mid : low;
@@ -257,60 +312,22 @@ function buildLahore(w: number, h: number): Zone {
     }
   }
 
-  // Badshahi Mosque.
-  const mw = 104;
-  const mh = 70;
-  const [mosque, mq] = makeCanvas(mw, mh);
-  const wall = "#a8443f";
-  const wallDark = "#7a2d38";
-  const marble = "#fff1dd";
-  const marbleDark = "#d5b9b4";
-  const dome = (cx: number, base: number, r: number) => {
-    for (let y = 0; y < r * 1.7; y++) {
-      const t = y / (r * 1.7);
-      const half = Math.round(r * Math.sin(Math.min(1, t * 1.25) * 1.9) * (t < 0.2 ? 0.75 : 1));
-      mq.fillStyle = marble;
-      mq.fillRect(cx - half, base - Math.round(r * 1.7) + y, half * 2 + 1, 1);
-      mq.fillStyle = marbleDark;
-      mq.fillRect(cx + Math.round(half * 0.4), base - Math.round(r * 1.7) + y, Math.ceil(half * 0.6) + 1, 1);
-    }
-    mq.fillStyle = "#ffc93d";
-    mq.fillRect(cx, base - Math.round(r * 1.7) - 5, 1, 5);
-  };
-  mq.fillStyle = wall;
-  mq.fillRect(12, 40, mw - 24, 30);
-  mq.fillStyle = wallDark;
-  mq.fillRect(12, 40, mw - 24, 2);
-  dome(30, 40, 9);
-  dome(74, 40, 9);
-  dome(52, 38, 13);
-  mq.fillStyle = wall;
-  mq.fillRect(40, 34, 24, 36);
-  mq.fillStyle = marble;
-  mq.fillRect(40, 34, 24, 1);
-  const arch = (x: number, y: number, aw: number, ah: number) => {
-    mq.fillStyle = "#3a1530";
-    mq.fillRect(x, y + 2, aw, ah - 2);
-    mq.fillRect(x + 1, y + 1, aw - 2, 1);
-    mq.fillStyle = "#ffb84a";
-    mq.fillRect(x + 1, y + ah - 5, aw - 2, 5);
-  };
-  arch(47, 42, 11, 28);
-  for (const ax of [16, 24, 32, 67, 75, 83]) arch(ax, 50, 6, 20);
-  for (const tx of [4, mw - 11]) {
-    mq.fillStyle = wall;
-    mq.fillRect(tx, 14, 7, 56);
-    mq.fillStyle = wallDark;
-    mq.fillRect(tx + 5, 14, 2, 56);
-    mq.fillStyle = marble;
-    for (const ry of [14, 30, 48]) mq.fillRect(tx - 1, ry, 9, 2);
-    mq.fillRect(tx + 1, 8, 5, 6);
-    mq.fillRect(tx + 2, 6, 3, 2);
-    mq.fillStyle = "#ffc93d";
-    mq.fillRect(tx + 3, 2, 1, 4);
-  }
+  const { image: mosque, width: mosqueW, height: mosqueH } = drawBadshahi();
+  const walled = drawWalledCity(w);
 
   const { image: minar, width: minarW, height: minarH } = drawMinar();
+
+  // Pigeons, let out from the rooftops in the evening.
+  const [flock, fl] = makeCanvas(58, 26);
+  for (let i = 0; i < 15; i++) {
+    const bx = 2 + Math.floor(hash(i, 0, 95) * 52);
+    const by = 3 + Math.floor(hash(i, 1, 95) * 20);
+    const up = i % 3 !== 0;
+    fl.fillStyle = i % 4 ? "#f4d9d0" : "#caa3c4";
+    fl.fillRect(bx, by, 2, 1);
+    fl.fillRect(bx - 1, by + (up ? -1 : 1), 1, 1);
+    fl.fillRect(bx + 2, by + (up ? -1 : 1), 1, 1);
+  }
 
   // Iqbal Park.
   const parkH = h - ground + 30;
@@ -351,10 +368,36 @@ function buildLahore(w: number, h: number): Zone {
     sprite(p, person, { h: "#d9a06f", b: ["#fff1dd", "#e5386d", "#ffb224", "#3aa7e0", "#17a864"][i % 5], k: "#24183c" }, px, 27 + Math.round(hash(i, 1, 62) * 14));
   }
 
+  // A rickshaw and a chai stall by the path.
+  const rickshaw = [
+    "...yyyyyyyy...",
+    "..yYYYYYYYYy..",
+    ".gwwkggggggg..",
+    ".gwwkgkkkkgg..",
+    "ggggggkkkkgg..",
+    "gGrGbGyGrGbGG.",
+    "gggggggggggggl",
+    ".kok......kok.",
+    "..k........k..",
+  ];
+  sprite(p, rickshaw, { y: "#ffc93d", Y: "#ffe08a", g: "#17a864", G: "#0b7344", w: "#bfe9ff", k: "#24183c", r: "#e5386d", b: "#3aa7e0", o: "#8a7fa0", l: "#fff0a8" }, Math.round(w * 0.5 + 20), 28);
+  const stall = [
+    "rwrwrwrwrwrwr",
+    "rwrwrwrwrwrwr",
+    ".k....s....k.",
+    ".k...s.....k.",
+    ".k.h.pp.cc.k.",
+    ".k.b.pp.cc.k.",
+    "ooooooooooooo",
+    "oOOOOOOOOOOOo",
+    "oOOOOOOOOOOOo",
+  ];
+  sprite(p, stall, { r: "#e5386d", w: "#fff1dd", k: "#50303a", s: "#e6d3e0", h: "#d9a06f", b: "#3aa7e0", p: "#c9c3d6", c: "#ffb224", o: "#7a4a2b", O: "#a8683a" }, Math.round(w * 0.5 - 38), 26);
+
   // Basant kites.
   const kites: Layer[] = [];
   const kiteColours = ["#e5386d", "#ffb224", "#17a864", "#3aa7e0", "#ff7a3d", "#b56cff"];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 18; i++) {
     const size = 5 + Math.floor(hash(i, 1, 71) * 4);
     const [canvas, k] = makeCanvas(size * 2 + 1, size * 2 + 30);
     const a = kiteColours[i % 6];
@@ -373,8 +416,9 @@ function buildLahore(w: number, h: number): Zone {
     k.fillStyle = "rgba(255,241,221,.35)";
     line(k, size, size * 2 + 2, Math.max(0, size - 6 + (i % 5) * 3), size * 2 + 29);
     const sp = 0.75 + hash(i, 4, 71) * 0.5;
-    const at = 90 + i * 42;
-    kites.push({ image: canvas, x: hash(i, 2, 71) * (w - 16), y: at * sp + h * 0.6, speed: sp, drift: hash(i, 3, 71) > 0.5 ? 2.2 : -1.8 });
+    // The first few are up before you jump.
+    const at = i < 4 ? -110 + i * 36 : 40 + i * 46;
+    kites.push({ kite: true, image: canvas, x: hash(i, 2, 71) * (w - 16), y: at * sp + h * 0.6, speed: sp, drift: hash(i, 3, 71) > 0.5 ? 2.2 : -1.8 });
   }
 
   const clouds: Layer[] = [
@@ -399,27 +443,193 @@ function buildLahore(w: number, h: number): Zone {
     return null;
   });
 
-  // The tower's tip shows from the start, and its base lands with the pilot.
-  const minarX = Math.round(w * (w > 220 ? 0.6 : 0.8) - minarW / 2);
-  const minarStart = h * (w > 220 ? 0.62 : 0.6);
+  // Lahore stands in view from the start and rises a little as the pilot drops.
+  const wideScreen = w > 220;
+  const minarX = Math.round(w * (wideScreen ? 0.9 : 0.85) - minarW / 2);
+  const minarStart = h * (wideScreen ? 0.36 : 0.44);
   const minarSpeed = (minarStart - (ground + 4 - minarH)) / TRAVEL;
-  const sea: Layer = { image: cloudSea(w, 150, ["#ffc3bd", "#b06db0", "#5f3d90"]), x: 0, y: h * 0.86, speed: 0.6 };
+  const mosqueSpeed = wideScreen ? 0.05 : 0.02;
   return {
-    sky: skyLayer(w, h, 0.14, ["#0d0a30", "#1e1452", "#47217a", "#8c3486", "#e0605f", "#ffae5c"], 0.011),
-    skySpeed: 0.14,
+    sky: skyLayer(w, h, 0.05, ["#0d0a30", "#1e1452", "#47217a", "#8c3486", "#d4506a", "#ff8f5c", "#ffc27a"], 0.011),
+    skySpeed: 0.05,
     back: [
-      { image: moon, x: w > 220 ? w * 0.5 : w * 0.1, y: h * (w > 220 ? 0.14 : 0.36), speed: 0.1 },
-      { image: city, x: 0, y: grounded(ground + 2, cityH, 0.12), speed: 0.12 },
-      { image: mosque, x: w > 220 ? w * 0.1 : -26, y: grounded(ground + 2, mh, 0.16), speed: 0.16 },
+      { image: moon, x: wideScreen ? w * 0.5 : w * 0.08, y: h * (wideScreen ? 0.12 : 0.36), speed: 0.03 },
+      { image: city, x: 0, y: grounded(ground + 2, cityH, mosqueSpeed * 0.7), speed: mosqueSpeed * 0.7 },
+      ...clouds.slice(0, 1),
+      { image: mosque, x: Math.round(w * (wideScreen ? 0.6 : 0.34) - mosqueW / 2), y: grounded(ground + 2, mosqueH, mosqueSpeed), speed: mosqueSpeed },
+      { image: flock, x: 0, y: h * 0.6, speed: 0.06, drift: 9 },
+      { image: walled, x: 0, y: grounded(ground + 6, 40, 0.13), speed: 0.13 },
       { image: minar, x: minarX, y: minarStart, speed: minarSpeed },
-      sea,
-      ...clouds.slice(0, 3),
+      ...clouds.slice(1, 3),
       { image: park, x: 0, y: ground - 22 + TRAVEL, speed: 1 },
       ...kites.filter((_, i) => i % 3 !== 0),
     ],
     front: [...clouds.slice(3), ...kites.filter((_, i) => i % 3 === 0)],
-    specks: "fireflies",
   };
+}
+
+/**
+ * Badshahi Mosque from the courtyard: red sandstone, white marble domes, a
+ * tall central arch and a minaret at each corner.
+ */
+function drawBadshahi(): { image: HTMLCanvasElement; width: number; height: number } {
+  const width = 204;
+  const height = 112;
+  const [image, ctx] = makeCanvas(width, height + 150);
+  const cx = 102;
+  const stone = ["#d8664f", "#b4453f", "#8a3140", "#5e2140"].map(hex);
+  const marble = ["#fffaf0", "#ffe6cf", "#e3b7b4", "#a87a9c"].map(hex);
+  const glow = hex("#ffc45e");
+  const hollow = hex("#3a1534");
+  const gold = hex("#ffd257");
+  /** Light falls from the left; `u` runs -1..1 across a round shape. */
+  const round = (ramp: RGB[], u: number, x: number, y: number): RGB => {
+    const v = u * 0.95 + (bayer(x, y) - 0.5) * 0.3;
+    return ramp[v < -0.42 ? 0 : v < 0.16 ? 1 : v < 0.62 ? 2 : 3];
+  };
+  const BULB = [0.03, 0.12, 0.34, 0.6, 0.8, 0.93, 1, 0.99, 0.93, 0.84, 0.76];
+  const bulb = (t: number) => {
+    const at = Math.min(9.999, Math.max(0, t * 10));
+    const low = Math.floor(at);
+    return BULB[low] + (BULB[low + 1] - BULB[low]) * (at - low);
+  };
+  const domes = [
+    { x: cx - 45, base: 66, r: 13, tall: 25 },
+    { x: cx + 45, base: 66, r: 13, tall: 25 },
+    { x: cx, base: 52, r: 18, tall: 34 },
+  ];
+  const arch = (dx: number, y: number, half: number, top: number): boolean => {
+    if (dx > half || y < top) return false;
+    const spring = top + half * 1.25;
+    return y >= spring || dx <= half * Math.sqrt(1 - ((spring - y) / (spring - top)) ** 1.5);
+  };
+
+  paint(ctx, width, height, (x, y) => {
+    const off = x - cx;
+    const a = Math.abs(off);
+
+    // Corner minarets, a storey at a time, each under a marble pavilion.
+    for (const at of [9, width - 10]) {
+      const d = x - at;
+      const b = Math.abs(d);
+      if (y < 4 && y >= 0 && b === 0) return gold;
+      if (y >= 4 && y < 11 && b <= 5 * bulb((y - 4) / 7)) return round(marble, d / 5, x, y);
+      if (y >= 11 && y < 13 && b <= 6) return marble[0];
+      if (y >= 13 && y < 18 && b <= 4) return b === 4 || b === 0 ? marble[1] : hollow;
+      const half = y < 46 ? 5 : y < 78 ? 6 : 7;
+      if (y >= 18 && b <= half + 1) {
+        if (y === 18 || y === 46 || y === 78) return marble[0];
+        if (y === 19 || y === 47 || y === 79) return marble[2];
+        if (b <= half) return b < 2 && y % 14 > 8 ? hollow : round(stone, d / half, x, y);
+      }
+    }
+
+    // The tall central gateway stands in front of the big dome.
+    if (a <= 21 && y >= 46) {
+      if (a >= 19) return y < 50 ? marble[off < 0 ? 0 : 2] : round(stone, off < 0 ? -0.5 : 0.6, x, y);
+      if (y >= 52) {
+        if (arch(a, y, 11, 62)) {
+          // A lit doorway inside the arch, in its own smaller frame.
+          if (arch(a, y, 5, 88)) return glow;
+          return arch(a, y, 7, 85) ? stone[1] : y < 78 && (a + y) % 6 === 0 ? stone[3] : hollow;
+        }
+        if (arch(a, y, 13, 59)) return marble[off < 0 ? 0 : 1];
+        if (y === 52 || y === 55 || a === 16) return marble[1];
+        return round(stone, off / 34, x, y);
+      }
+    }
+    for (const side of [-1, 1]) {
+      const d = off - side * 20;
+      if (y >= 38 && y < 46 && Math.abs(d) <= 3 * bulb((y - 38) / 8)) return round(marble, d / 3, x, y);
+      if (y >= 35 && y < 38 && d === 0) return gold;
+    }
+
+    for (const dome of [domes[2], domes[0], domes[1]]) {
+      const d = x - dome.x;
+      const top = dome.base - dome.tall;
+      if (y >= top - 7 && y < top && d === 0) return gold;
+      if ((y === top - 1 || y === top - 2) && Math.abs(d) <= 1) return gold;
+      if (y >= top && y < dome.base) {
+        const half = dome.r * bulb((y - top) / dome.tall);
+        if (Math.abs(d) <= half) return round(marble, d / Math.max(1, half) + Math.sin((d / half) * 9) * 0.1, x, y);
+      }
+      if (y >= dome.base && y < dome.base + 5 && Math.abs(d) <= dome.r * 0.8) return y === dome.base ? marble[0] : round(stone, d / dome.r, x, y);
+    }
+
+    // The prayer hall: arcades either side, battlements along the top.
+    if (a <= 82 && y >= 68) {
+      if (y < 71) return a % 4 < 2 ? round(stone, off / 120, x, y) : null;
+      if (y === 71 || y === 75) return marble[off < 0 ? 1 : 2];
+      const bay = ((a - 21) % 12) - 6;
+      if (y > 78 && a > 21) {
+        if (arch(Math.abs(bay), y, 3.5, 84)) return y > 101 ? glow : hollow;
+        if (arch(Math.abs(bay), y, 4.6, 82)) return marble[off < 0 ? 1 : 2];
+      }
+      return round(stone, off / 110 + (y > 105 ? 0.3 : 0), x, y);
+    }
+    return null;
+  });
+  // The walls run on below, until the rooftops hide them.
+  ctx.fillStyle = "#4a1a3c";
+  ctx.fillRect(2, height, width - 4, 150);
+  ctx.fillStyle = "#6b2741";
+  for (let y = height; y < height + 150; y += 6) ctx.fillRect(2, y, width - 4, 1);
+  return { image, width, height };
+}
+
+/** Rooftops of the walled city: jharoka balconies, water tanks, strings of bulbs. */
+function drawWalledCity(w: number): HTMLCanvasElement {
+  const roof = 40;
+  const [image, ctx] = makeCanvas(w, roof + 150);
+  const walls = ["#7a3350", "#5c2850", "#8a4252", "#4a2350"];
+  const shutters = ["#2f9a7a", "#3a7fb8", "#c9553f", "#d99a3a"];
+  let x = -4;
+  const tops: [number, number][] = [];
+  for (let i = 0; x < w; i++) {
+    const width = 15 + Math.floor(hash(i, 0, 101) * 12);
+    const top = 8 + Math.floor(hash(i, 1, 101) * 17);
+    ctx.fillStyle = walls[i % 4];
+    ctx.fillRect(x, top, width, roof + 150 - top);
+    ctx.fillStyle = "rgba(255,190,150,.28)";
+    ctx.fillRect(x, top, width, 1);
+    ctx.fillRect(x, top, 1, roof + 150);
+    for (let y = top + 5; y < roof + 140; y += 13) {
+      for (let wx = x + 3; wx < x + width - 5; wx += 8) {
+        const lit = hash(wx, y, 102) > 0.45;
+        ctx.fillStyle = shutters[(i + y) % 4];
+        ctx.fillRect(wx - 1, y, 6, 8);
+        ctx.fillStyle = lit ? "#ffcf6b" : "#2a1540";
+        ctx.fillRect(wx, y + 1, 4, 6);
+        ctx.fillStyle = shutters[(i + y) % 4];
+        ctx.fillRect(wx + 2, y + 1, 1, 6);
+        ctx.fillStyle = "#2a1540";
+        ctx.fillRect(wx - 1, y + 8, 6, 1);
+      }
+    }
+    if (hash(i, 2, 101) > 0.55) {
+      ctx.fillStyle = "#3aa7e0";
+      ctx.fillRect(x + 3, top - 6, 6, 5);
+      ctx.fillStyle = "#24183c";
+      ctx.fillRect(x + 3, top - 1, 1, 1);
+      ctx.fillRect(x + 8, top - 1, 1, 1);
+    } else {
+      sprite(ctx, [".h.", "bbb", ".b.", "k.k"], { h: "#d9a06f", b: ["#fff1dd", "#ffb224", "#17a864"][i % 3], k: "#24183c" }, x + 6, top - 4);
+    }
+    tops.push([x + width - 2, top]);
+    x += width;
+  }
+  // Bulbs strung from roof to roof.
+  for (let i = 0; i < tops.length - 1; i++) {
+    const [ax, ay] = tops[i];
+    const [bx, by] = tops[i + 1];
+    for (let px = ax; px < bx; px++) {
+      const t = (px - ax) / (bx - ax);
+      const y = Math.round(ay + (by - ay) * t - 5 + Math.sin(t * Math.PI) * 5);
+      ctx.fillStyle = px % 3 ? "#24183c" : ["#ffe08a", "#ff7fa3", "#7dffc0"][(px / 3) % 3 | 0];
+      ctx.fillRect(px, y, 1, px % 3 ? 1 : 2);
+    }
+  }
+  return image;
 }
 
 /** Minar-e-Pakistan: petal base, fluted taper, balconies, steel dome. */

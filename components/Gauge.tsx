@@ -1,4 +1,4 @@
-import { MAX_DEPTH } from "@/lib/config";
+import { MAX_DEPTH, METRES_PER_POINT } from "@/lib/config";
 import { landmarkAt, ZONES, type ZoneId } from "@/lib/zones";
 
 /** The altitude gauge down the side of the screen. */
@@ -9,7 +9,7 @@ export function Gauge({ zone, depth, endless }: { zone: ZoneId; depth: number; e
     <div
       className="gauge"
       role="img"
-      aria-label={`${depth.toLocaleString("en-GB")} metres down${endless ? "" : " of 7,000"}, near ${landmarkAt(zone, within)}`}
+      aria-label={`${depth / METRES_PER_POINT} points${endless ? "" : " of 700"}, near ${landmarkAt(zone, within)}`}
     >
       <div className="gauge-track">
         <div className="gauge-fill" style={{ height: `${share}%` }} />
@@ -23,7 +23,7 @@ export function Gauge({ zone, depth, endless }: { zone: ZoneId; depth: number; e
           </span>
         ))}
         <div className="gauge-pilot" style={{ top: `${share}%` }}>
-          <b>{depth.toLocaleString("en-GB")} m</b>
+          <b>{depth / METRES_PER_POINT}</b>
         </div>
       </div>
     </div>

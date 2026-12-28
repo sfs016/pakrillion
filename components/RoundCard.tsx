@@ -62,7 +62,7 @@ export function RoundCard({ round, deadline, readUntil, busy, suggestion, notice
   const reading = Math.ceil((readUntil - performance.now()) / 1000);
   const shown = reading > 0 ? Math.min(left, ROUND_MS) : left;
   return (
-    <section className={`card round${urgent ? " urgent" : ""}`} aria-labelledby="question">
+    <section data-ledge="" className={`card round${urgent ? " urgent" : ""}`} aria-labelledby="question">
       <div className="clock" role="timer" aria-label={`${Math.ceil(shown / 1000)} seconds left`}>
         <div className="clock-bar">
           <span style={{ transform: `scaleX(${Math.min(1, left / ROUND_MS)})` }} />

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Crowd } from "@/lib/types";
 
 /**
  * Optional Redis over REST (Upstash, or Vercel's Redis integration). Without
@@ -12,7 +13,8 @@ export const hasStore = Boolean(url && key);
 
 type Command = (string | number)[];
 
-async function pipeline(commands: Command[]): Promise<unknown[] | null> {
+/** Runs commands in one trip. Null means there is no store or it didn't answer. */
+export async function redis(commands: Command[]): Promise<unknown[] | null> {
   if (!url || !key) return null;
   try {
     const response = await fetch(`${url}/pipeline`, {
@@ -43,7 +45,7 @@ export async function spendOnce(nonce: string): Promise<boolean> {
       if (spent.size <= 15_000) break;
     }
   }
-  const rows = await pipeline([["SET", `spent:${nonce}`, 1, "NX", "EX", TOKEN_LIFE_S]]);
+  const rows = await redis([["SET", `spent:${nonce}`, 1, "NX", "EX", TOKEN_LIFE_S]]);
   return rows === null || rows[0] === "OK";
 }
 
@@ -57,19 +59,19 @@ export async function saveReply(nonce: string, reply: unknown): Promise<void> {
   const text = JSON.stringify(reply);
   if (replies.size > 5_000) replies.clear();
   replies.set(nonce, text);
-  await pipeline([["SET", `reply:${nonce}`, text, "EX", 600]]);
+  await redis([["SET", `reply:${nonce}`, text, "EX", 600]]);
 }
 
 export async function readReply<T>(nonce: string): Promise<T | null> {
   let text = replies.get(nonce) ?? null;
   if (!text) {
-    const rows = await pipeline([["GET", `reply:${nonce}`]]);
+    const rows = await redis([["GET", `reply:${nonce}`]]);
     if (rows && typeof rows[0] === "string") text = rows[0];
   }
   return text ? (JSON.parse(text) as T) : null;
 }
 
-const hits = new Map<string, { count: number; until: number }>();
+const hits = new Map<string, { count: number; until: number; limit: number }>();
 
 /** A simple per-instance brake on scripts; a person never gets near it. */
 export function allowRequest(who: string, limit = 90, windowMs = 60_000): boolean {
@@ -77,45 +79,82 @@ export function allowRequest(who: string, limit = 90, windowMs = 60_000): boolea
   const entry = hits.get(who);
   if (!entry || entry.until < now) {
     if (hits.size > 10_000) hits.clear();
-    hits.set(who, { count: 1, until: now + windowMs });
+    hits.set(who, { count: 1, until: now + windowMs, limit });
     return true;
   }
   entry.count += 1;
   return entry.count <= limit;
 }
 
-const MIN_ANSWERS = 50;
+/** Whether a visitor has used up a brake, without counting this request. */
+export function isBlocked(who: string): boolean {
+  const entry = hits.get(who);
+  return Boolean(entry && entry.until >= Date.now() && entry.count >= entry.limit);
+}
 
-/** Counts an answer and returns the share of players who gave it. */
-export async function recordAnswer(promptId: string, name: string | null): Promise<number | null> {
-  const field = name ?? "(miss)";
-  const rows = await pipeline([
-    ["HINCRBY", `answers:${promptId}`, field, 1],
-    ["INCR", `plays:${promptId}`],
+const MIN_ANSWERS = 50;
+/** Fields beside the answer names in each question's tally. */
+export const MISS_FIELD = "(miss)";
+export const PLAYS_FIELD = "(plays)";
+
+/** Daily answers are tallied per Descent; Endless keeps one tally per question. */
+export function answersKey(promptId: string, day: number | null): string {
+  return `answers:${day ?? "endless"}:${promptId}`;
+}
+
+/** Counts an answer and returns how many players have given it so far. */
+export async function recordAnswer(promptId: string, day: number | null, name: string | null): Promise<Crowd | null> {
+  const key = answersKey(promptId, day);
+  const rows = await redis([
+    ["HINCRBY", key, name ?? MISS_FIELD, 1],
+    ["HINCRBY", key, PLAYS_FIELD, 1],
   ]);
   if (!rows || name === null) return null;
-  const [same, total] = rows.map(Number);
-  return total >= MIN_ANSWERS ? Math.max(1, Math.round((same / total) * 100)) : null;
+  const [same, players] = rows.map(Number);
+  return same > 0 && players > 0 ? { same, players } : null;
+}
+
+/** A percentage, once there are enough players for one to mean something. */
+export function rarityPercent(crowd: Crowd | null): number | null {
+  if (!crowd || crowd.players < MIN_ANSWERS) return null;
+  return Math.max(1, Math.round((crowd.same / crowd.players) * 100));
+}
+
+/** Reads a hash of counters. */
+export function toCounts(row: unknown): Map<string, number> {
+  const flat = Array.isArray(row) ? row : [];
+  return new Map(Array.from({ length: flat.length / 2 }, (_, i) => [String(flat[i * 2]), Number(flat[i * 2 + 1])]));
+}
+
+/** Players in each 50-point band. */
+export function parseCurve(scores: Map<string, number>): number[] {
+  return Array.from({ length: 14 }, (_, band) => scores.get(String(band)) ?? 0);
 }
 
 /** Counts a finished Daily and returns players per 50-point band so far. */
 export async function recordScore(day: number, score: number): Promise<number[] | null> {
   const band = Math.min(13, Math.floor(score / 50));
-  const rows = await pipeline([
+  const rows = await redis([
     ["HINCRBY", `scores:${day}`, String(band), 1],
+    ["HINCRBY", `scores:${day}`, "sum", score],
     ["HGETALL", `scores:${day}`],
   ]);
-  if (!rows || !Array.isArray(rows[1])) return null;
-  const curve = Array.from({ length: 14 }, () => 0);
-  const flat = rows[1] as string[];
-  for (let i = 0; i < flat.length; i += 2) curve[Number(flat[i])] = Number(flat[i + 1]);
-  return curve;
+  return rows && Array.isArray(rows[2]) ? parseCurve(toCounts(rows[2])) : null;
 }
 
-/** Keeps "that should count" reports: in Redis if present, always in the logs. */
-export async function recordReport(promptId: string, answer: string): Promise<void> {
-  console.info(JSON.stringify({ event: "answer_report", promptId, answer }));
-  await pipeline([["HINCRBY", `reports:${promptId}`, answer.toLowerCase(), 1]]);
+const MAX_MISSES = 20_000;
+const counted = new Set<string>();
+
+/** Tallies a rejected answer once per round, so gaps in the bank show up even when nobody flags them. */
+export async function recordMiss(nonce: string, key: string): Promise<void> {
+  const once = `${nonce}:${key}`;
+  if (counted.has(once)) return;
+  if (counted.size > 10_000) counted.clear();
+  counted.add(once);
+  await redis([
+    ["ZINCRBY", "misses", 1, key],
+    ["ZREMRANGEBYRANK", "misses", 0, -MAX_MISSES - 1],
+  ]);
 }
 
 const rulings = new Map<string, string>();
@@ -123,12 +162,12 @@ const rulings = new Map<string, string>();
 export async function readRuling(cacheKey: string): Promise<string | null> {
   const local = rulings.get(cacheKey);
   if (local) return local;
-  const rows = await pipeline([["GET", `ruling:${cacheKey}`]]);
+  const rows = await redis([["GET", `ruling:${cacheKey}`]]);
   return rows && typeof rows[0] === "string" ? rows[0] : null;
 }
 
 export async function saveRuling(cacheKey: string, ruling: string): Promise<void> {
   if (rulings.size > 5_000) rulings.clear();
   rulings.set(cacheKey, ruling);
-  await pipeline([["SET", `ruling:${cacheKey}`, ruling]]);
+  await redis([["SET", `ruling:${cacheKey}`, ruling]]);
 }
