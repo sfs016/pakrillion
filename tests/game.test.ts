@@ -236,6 +236,11 @@ describe("AI judge", () => {
     expect(await gem.ask("water root")).toMatchObject({ points: 85 });
   });
 
+  it("gives a good joke something, and never the points of an answer", async () => {
+    const { ask } = await withGemini({ valid: false, same_as: "", familiarity: "common", witty: true });
+    expect(await ask("Aloo ka bhai")).toMatchObject({ points: 15, kind: "trap", quip: expect.any(String) });
+  });
+
   it("treats rejections, outages and odd replies as not found", async () => {
     expect(await (await withGemini({ valid: false, same_as: "", familiarity: "common" })).ask("Chair")).toBeNull();
     expect(await (await withGemini({}, false)).ask("Chair")).toBeNull();

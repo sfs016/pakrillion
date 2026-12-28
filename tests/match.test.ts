@@ -53,9 +53,43 @@ describe("matching", () => {
     expect(match("pak-cities", "Lahore Cantt")).toBe("suggest:Lahore");
   });
 
-  it("reads Urdu script", () => {
-    expect(match("pak-cities", "کراچی")).toBe("suggest:Karachi");
-    expect(match("peaks-7000", "راکاپوشی")).toBe("suggest:Rakaposhi");
+  it.each([
+    ["pak-cities", "کراچی", "Karachi"],
+    ["pak-cities", "کوئٹہ", "Quetta"],
+    ["pak-cities", "میرے خیال میں لاہور", "Lahore"],
+    ["pak-cities", "कराची", "Karachi"],
+    ["peaks-7000", "راکاپوشی", "Rakaposhi"],
+    ["handi-karahi", "بریانی", "Biryani"],
+    ["fruit", "آم", "Mango"],
+    ["mithai", "گلاب جامن", "Gulab Jamun"],
+    ["dramas", "میرے پاس تم ہو", "Mere Paas Tum Ho"],
+    ["writers", "سعادت حسن منٹو", "Saadat Hasan Manto"],
+    ["clothing", "کھسہ", "Khussa"],
+    ["asia-countries", "নেপাল", "Nepal"],
+  ])("%s: scores %s as typed in its own script", (id, typed, expected) => {
+    expect(match(id, typed)).toBe(`exact:${expected}`);
+  });
+
+  it.each([
+    ["handi-karahi", "b1ryani", "Biryani"],
+    ["handi-karahi", "biryaniiiii!!!", "Biryani"],
+    ["handi-karahi", "b i r y a n i", "Biryani"],
+    ["pak-cities", "umm i think its karachi yaar", "Karachi"],
+    ["pak-cities", "shayad multan hai", "Multan"],
+    ["fruit", "🥭", "Mango"],
+    ["asia-countries", "🇯🇵", "Japan"],
+  ])("%s: understands %s", (id, typed, expected) => {
+    expect(match(id, typed)).toBe(`exact:${expected}`);
+  });
+
+  it.each([
+    ["pak-cities", "سلطان"],
+    ["pak-cities", "پتہ نہیں"],
+    ["handi-karahi", "کتاب"],
+    ["birds", "کتا"],
+    ["asia-countries", "🇫🇷"],
+  ])("%s: does not mistake %s for an answer", (id, typed) => {
+    expect(match(id, typed)).toBe("none");
   });
 
   it("rejects nonsense and empty input", () => {

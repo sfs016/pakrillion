@@ -168,6 +168,7 @@ export async function gradeRound(input: GradeInput, now = Date.now()): Promise<G
       const match = matchAnswer(prompt, typed);
       if (match.type === "exact") {
         found = match.candidate;
+        if (match.reworded) countedAs = match.candidate.name;
       } else if (match.type === "suggest" && input.confirm !== false) {
         const bonusMs = SUGGEST_BONUS_MS;
         const updated = { ...session, pending: match.label, bonusMs };

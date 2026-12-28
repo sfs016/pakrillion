@@ -25,6 +25,16 @@ Each batch of 14 should cover at least five categories and mix:
 
 Good questions have many right answers and an obvious one everybody says first. Skip politics that would start a real fight, jokes about sect, caste, ethnicity or skin colour, and anything that needs a ruling on religion.
 
+## Where to look for ideas and answers
+
+- **Full lists:** Wikipedia's "List of ..." pages for actors, dramas, films, musicians, cricket grounds, cities, landmarks and internet memes. Compare the draft with the list and add what is missing.
+- **What people grew up with:** MangoBaaz, Brandsynario, Dawn Images, The Express Tribune, The News and Geo. Their listicles show which snacks, shows, superstitions and memes people still talk about.
+- **Facts for gems:** Wikipedia, Dawn, the Nobel Prize and Guinness sites, or the organisation itself.
+
+Take topics and facts, never sentences or jokes. MangoBaaz pages often will not load for a script, so use its headlines for topics and check the facts somewhere else. Lists on news sites contain mistakes too: one put an Indian town in Pakistan.
+
+Leave out private people's embarrassing clips, slurs and party insults.
+
 ## Fields
 
 | Field | What goes in it |
@@ -44,6 +54,8 @@ Good questions have many right answers and an obvious one everybody says first. 
 | `note` | What the reviewer should look at twice, in plain words |
 
 Separate answers with `;` and spellings with `|`. Sound-alike spellings match by themselves, so list different words (`dahi`, `yoghurt`), not every vowel. Aim for 60 to 120 answers.
+
+Urdu, Hindi, Punjabi and Bangla script is matched by sound against the Roman spellings, so include the Urdu word in Roman letters (`Mango|aam`) and آم will score. Typos, stretched letters, emoji and "umm I think it's" are handled too.
 
 ## Facts that have gone wrong before
 

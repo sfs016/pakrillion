@@ -1,5 +1,7 @@
 import "server-only";
 import type { Points, Prompt } from "@/lib/types";
+import { unwritten, romanReading, scriptReading, type Reading } from "./scripts";
+import { rewordings } from "./slang";
 
 export interface Candidate {
   name: string;
@@ -10,7 +12,8 @@ export interface Candidate {
 }
 
 export type Match =
-  | { type: "exact"; candidate: Candidate }
+  /** `reworded`: matched after reading another script or tidying the text. */
+  | { type: "exact"; candidate: Candidate; reworded?: boolean }
   | { type: "suggest"; candidate: Candidate; label: string }
   | { type: "none" };
 
@@ -94,35 +97,12 @@ export function tolerance(length: number): number {
   return 2;
 }
 
-const URDU_CONSONANTS: Record<string, string> = {
-  ب: "b", پ: "p", ت: "t", ٹ: "t", ث: "s", ج: "j", چ: "c", ح: "h", خ: "k", د: "d", ڈ: "d", ذ: "z",
-  ر: "r", ڑ: "r", ز: "z", ژ: "z", س: "s", ش: "S", ص: "s", ض: "z", ط: "t", ظ: "z", غ: "g", ف: "f",
-  ق: "k", ک: "k", ك: "k", گ: "g", ل: "l", م: "m", ن: "n",
-};
-
-/** Consonant outline of an answer typed in Urdu script. */
-function urduOutline(text: string): string {
-  return Array.from(text, (letter) => URDU_CONSONANTS[letter] ?? "").join("").replace(/(.)\1+/g, "$1");
-}
-
-/** The same outline from the Roman spelling. */
-function romanOutline(text: string): string {
-  return text
-    .replace(/ /g, "")
-    .replace(/sh/g, "S")
-    .replace(/ch/g, "c")
-    .replace(/ph/g, "f")
-    .replace(/q|x/g, "k")
-    .replace(/([bdgkjtpr])h/g, "$1")
-    .replace(/[aeiouywvh]/g, "")
-    .replace(/(.)\1+/g, "$1");
-}
-
 interface Entry {
   key: string;
   bare: string;
   sound: string;
-  outline: string;
+  /** How it would sound out, for answers typed in Urdu or Hindi letters. */
+  reading: Reading;
   words: string[];
   /** The spelling as shown to a player. */
   label: string;
@@ -157,7 +137,7 @@ function indexFor(prompt: Prompt): Entry[] {
       const key = normalize(spelling);
       if (!key) continue;
       const bare = withoutFiller(key);
-      entries.push({ key, bare, sound: soundKey(key), outline: romanOutline(key), words: bare.split(" "), label: titleCase(spelling), candidate });
+      entries.push({ key, bare, sound: soundKey(key), reading: romanReading(key), words: bare.split(" "), label: titleCase(spelling), candidate });
     }
   }
   indexes.set(prompt, entries);
@@ -191,7 +171,7 @@ function containsPhrase(words: string[], phrase: string[]): boolean {
   return false;
 }
 
-export function matchAnswer(prompt: Prompt, input: string): Match {
+function matchText(prompt: Prompt, input: string): Match {
   const key = normalize(input);
   if (!key) return { type: "none" };
   const entries = indexFor(prompt);
@@ -220,12 +200,6 @@ export function matchAnswer(prompt: Prompt, input: string): Match {
     return prompt.open ? { type: "exact", candidate: contained[0].candidate } : suggest(contained[0]);
   }
 
-  const outline = urduOutline(input);
-  if (outline.length >= 2) {
-    const read = entries.filter((entry) => entry.outline === outline);
-    if (agreed(read)) return suggest(read[0]);
-  }
-
   // A near miss is offered, never assumed, so a typo can't turn into a different answer.
   let closest: Entry[] = [];
   let distance = tolerance(bare.length);
@@ -242,4 +216,63 @@ export function matchAnswer(prompt: Prompt, input: string): Match {
     }
   }
   return agreed(closest) ? suggest(closest[0]) : { type: "none" };
+}
+
+/** The answer that sounds most like this, unless two are equally close. */
+function closest(entries: Entry[], sound: string, strict = false): Candidate | null {
+  let best = Infinity;
+  let nearest: Entry[] = [];
+  for (const entry of entries) {
+    const gap = unwritten(sound, entry.reading, strict);
+    if (gap < 0 || gap > best) continue;
+    if (gap < best) nearest = [];
+    best = gap;
+    nearest.push(entry);
+  }
+  return agreed(nearest);
+}
+
+/** Reads an answer in Urdu, Hindi, Bangla or Punjabi letters by its sound. */
+function matchScript(prompt: Prompt, input: string): Match {
+  const entries = indexFor(prompt);
+  const words = scriptReading(input);
+  if (words.length === 0) return { type: "none" };
+
+  const whole = words.join("");
+  const bare = scriptReading(input, false).join("");
+  const heard = closest(entries, whole, true) ?? closest(entries, whole) ?? closest(entries, bare);
+  if (heard) return { type: "exact", candidate: heard, reworded: true };
+
+  // Part of a sentence: the longest run of words that sounds like an answer.
+  for (let size = words.length - 1; size > 0; size--) {
+    for (let start = 0; start + size <= words.length; start++) {
+      const run = words.slice(start, start + size).join("");
+      const found = closest(entries.filter((entry) => entry.reading.outline.length >= 3), run);
+      if (found) return prompt.open ? { type: "exact", candidate: found, reworded: true } : { type: "suggest", candidate: found, label: found.name };
+    }
+  }
+
+  const outline = whole.replace(/[AOI]/g, "");
+  const near = outline.length >= 2 ? entries.filter((entry) => entry.reading.outline === outline) : [];
+  return agreed(near) ? suggest(near[0]) : { type: "none" };
+}
+
+/**
+ * Finds what the player meant. The text is tried as typed first; only then do
+ * we read other scripts, emoji, number-letters and "umm I think it's" padding.
+ */
+export function matchAnswer(prompt: Prompt, input: string): Match {
+  const typed = matchText(prompt, input);
+  if (typed.type === "exact") return typed;
+  const read = matchScript(prompt, input);
+  if (read.type === "exact") return read;
+
+  const offers: Match[] = [typed, read];
+  for (const text of rewordings(input)) {
+    for (const match of [matchText(prompt, text), matchScript(prompt, text)]) {
+      if (match.type === "exact") return { ...match, reworded: true };
+      offers.push(match);
+    }
+  }
+  return offers.find((match) => match.type === "suggest") ?? { type: "none" };
 }
