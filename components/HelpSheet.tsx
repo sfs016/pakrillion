@@ -28,7 +28,8 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       <p>
-        A miss or an empty box scores nothing. Seven perfect answers make 700.
+        You land on the level your answer earned. A miss or an empty box never leaves the top. The seven boxes at the top of the screen add up
+        your game, and seven perfect answers make 700.
       </p>
       <p>
         <strong>Daily Descent</strong> is the same seven questions for everyone, once a day, new at midnight in Pakistan.{" "}

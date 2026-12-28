@@ -1,7 +1,8 @@
 import { MAX_DEPTH } from "../config";
 import type { ZoneId } from "../zones";
 import { Drift, PETALS, SNOW, type Fluff } from "./drift";
-import { CANOPY, canopyAt, drawPilot, type PilotPose } from "./pilot";
+import { TIERS } from "../tiers";
+import { BOOTS, CANOPY, canopyAt, drawPilot, type PilotPose } from "./pilot";
 import { hash } from "./raster";
 import { buildZone, GROUND, TRAVEL, type Layer, type Zone } from "./zones";
 
@@ -49,13 +50,21 @@ interface CutKite {
 }
 
 interface Glide {
+  /** Metres of scenery. */
   from: number;
   to: number;
+  /** Where on the screen the pilot starts, as a fraction. */
+  above: number;
   start: number;
   length: number;
   points: number;
   onLand: () => void;
 }
+
+/** Rows from the top of the canopy, snow included, to the boots. */
+const PILOT = 72;
+/** Out of sight above the screen. */
+const ABOVE = -24;
 
 /** Seconds an answer takes to fall. A steady speed, so rare answers build suspense. */
 export function fallSeconds(points: number): number {
@@ -79,6 +88,9 @@ export class Scene {
   private sparks: Spark[] = [];
   private anchor = 0.5;
   private anchorNow = 0.5;
+  /** The points whose rung the pilot stands on, or null when hanging free. */
+  private perched: number | null = null;
+  private titled = true;
   private anchorX = 0.5;
   private anchorXNow = 0.5;
   private frame = 0;
@@ -126,7 +138,7 @@ export class Scene {
     this.frame = requestAnimationFrame(this.tick);
   };
 
-  private get still(): boolean {
+  get still(): boolean {
     return this.reduced || this.calm;
   }
 
@@ -299,6 +311,57 @@ export class Scene {
 
   /** Where the pilot hangs, as fractions of the screen. */
   setAnchor(x: number, y: number): void {
+    this.perched = null;
+    this.moveTo(x, y);
+  }
+
+  /**
+   * Stands the pilot on the rung an answer earned. Nothing yet, or a miss, is
+   * the starting height above every rung.
+   */
+  perch(x: number, points: number): void {
+    const again = points === 0 && (this.perched ?? 0) > 0;
+    this.perched = points;
+    this.moveTo(x, this.standing(points));
+    // A new question is a new jump, so come in from the top.
+    if (again && !this.still) this.anchorNow = ABOVE / this.height;
+  }
+
+  /** Signs that belong to the title screen. */
+  setTitled(titled: boolean): void {
+    this.titled = titled;
+  }
+
+  /**
+   * The height of each tier's rung, in canvas rows. The rungs are evenly
+   * spaced so every name fits, and the 100 rung is the ground itself.
+   */
+  private rows(): { start: number; rungs: number[] } {
+    const scale = (this.canvas.clientHeight || 1) / this.height;
+    const ground = Math.round(this.height * GROUND) + BOOTS - 11;
+    const start = Math.min(Math.round(64 / scale) + PILOT, Math.round(this.height * 0.42));
+    return { start, rungs: TIERS.map((_, index) => Math.round(start + ((ground - start) * (index + 1)) / TIERS.length)) };
+  }
+
+  private standing(points: number): number {
+    const { start, rungs } = this.rows();
+    const index = TIERS.findIndex((tier) => tier.points === points);
+    return ((index < 0 ? start : rungs[index]) - BOOTS) / this.height;
+  }
+
+  /** The rungs in CSS pixels, for the labels. */
+  rungs(): number[] {
+    const scale = (this.canvas.clientHeight || 1) / this.height;
+    return this.rows().rungs.map((row) => row * scale);
+  }
+
+  /** Where the pilot is drawn, in CSS pixels. */
+  pilot(): { x: number; chest: number; boots: number } {
+    const scale = (this.canvas.clientHeight || 1) / this.height;
+    return { x: this.pose.x * scale, chest: (this.pose.y - 3) * scale, boots: (this.pose.y + BOOTS) * scale };
+  }
+
+  private moveTo(x: number, y: number): void {
     this.anchorX = x;
     this.anchor = y;
     if (this.still) {
@@ -315,8 +378,14 @@ export class Scene {
     this.draw();
   }
 
-  /** Glides down to a depth in metres. Endless flights loop past 7,000 m. */
-  descend(from: number, to: number, points: number, onLand: () => void): void {
+  /**
+   * Drops the pilot onto the rung for these points, while the scenery moves on
+   * by the same points. Endless flights loop past 7,000 m.
+   */
+  descend(from: number, to: number, points: number, x: number, onLand: () => void): void {
+    const waiting = this.perched === 0;
+    this.perched = points;
+    this.moveTo(x, this.standing(points));
     const loops = Math.floor(from / MAX_DEPTH) !== Math.floor(to / MAX_DEPTH) && to % MAX_DEPTH !== 0;
     if (this.still) {
       this.place(to);
@@ -331,7 +400,13 @@ export class Scene {
     if (loops) this.wipe = 1;
     const start = loops ? 0 : this.wrap(from);
     this.depth = start;
-    this.glide = { from: start, to: this.wrap(to), start: this.time, length: fallSeconds(points), points, onLand };
+    if (!waiting) {
+      this.anchorXNow = x;
+      this.anchorNow = ABOVE / this.height;
+    }
+    this.glide = { from: start, to: this.wrap(to), above: this.anchorNow, start: this.time, length: fallSeconds(points), points, onLand };
+    // The labels read the pose before the next frame is drawn.
+    this.pose = this.hang();
   }
 
   /** Ends the glide now. */
@@ -340,7 +415,7 @@ export class Scene {
   }
 
   /** How much of the current glide is done, 0 to 1. */
-  progress = (): number => {
+  private progress = (): number => {
     if (!this.glide) return 1;
     const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
     return t - (Math.sin(t * Math.PI * 2) / (Math.PI * 2)) * 0.6;
@@ -390,7 +465,7 @@ export class Scene {
   }
 
   private update(step: number): void {
-    this.anchorNow += (this.anchor - this.anchorNow) * Math.min(1, step * 5);
+    if (!this.glide) this.anchorNow += (this.anchor - this.anchorNow) * Math.min(1, step * 5);
     this.anchorXNow += (this.anchorX - this.anchorXNow) * Math.min(1, step * 5);
     this.wipe = Math.max(0, this.wipe - step * 1.6);
     this.shake = Math.max(0, this.shake - step * 2);
@@ -401,6 +476,7 @@ export class Scene {
       const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
       const eased = this.progress();
       this.depth = this.glide.from + (this.glide.to - this.glide.from) * eased;
+      this.anchorNow = this.glide.above + (this.anchor - this.glide.above) * eased;
       const cx = this.width * this.anchorXNow;
       const cy = this.height * this.anchorNow;
       const speed = this.speed();
@@ -523,7 +599,7 @@ export class Scene {
   }
 
   private drawLayer(layer: Layer, camera: number): void {
-    if (this.cut?.layer === layer) return;
+    if (this.cut?.layer === layer || (layer.title && !this.titled)) return;
     const { x, y } = this.spot(layer, camera);
     if (y > this.height || y + layer.image.height < 0) return;
     this.ctx.drawImage(layer.image, x, y);
@@ -535,6 +611,11 @@ export class Scene {
     const sway = this.glide ? Math.sin((this.time - this.glide.start) * 2.6) : 0;
     const bank = sway * speed + Math.sin(this.time * 0.7) * 0.16 + Math.sin(this.time * 34) * this.shake * 0.25;
     const x = this.width * this.anchorXNow + Math.sin(this.time * 0.7) * 4 + sway * speed * this.width * 0.1;
+    if (this.perched !== null) {
+      // Boots on a rung stay put; waiting above them, the pilot bobs.
+      const bob = this.perched === 0 ? Math.sin(this.time * 1.3) * 2 : 0;
+      return { x, y: Math.round(this.height * this.anchorNow + bob), time: this.time, bank, speed };
+    }
     const hover = this.height * this.anchorNow + Math.sin(this.time * 1.3) * 2 + speed * 5;
     // The last stretch brings the pilot's boots down to the ground.
     const near = Math.min(1, Math.max(0, (this.depth - 6_200) / 800)) ** 2;
@@ -555,8 +636,11 @@ export class Scene {
       ctx.fillStyle = `rgba(255,255,255,${(0.75 * spark.life) / spark.max})`;
       ctx.fillRect(Math.round(spark.x), Math.round(spark.y), 1, Math.round(spark.size));
     }
+    // Nothing may hide which rung the pilot is on.
+    const clear = this.perched !== null;
+    if (clear) for (const layer of zone.front) this.drawLayer(layer, camera);
     drawPilot(ctx, this.pose, this.canopy, this.fluff);
-    for (const layer of zone.front) this.drawLayer(layer, camera);
+    if (!clear) for (const layer of zone.front) this.drawLayer(layer, camera);
     this.drawCut();
     for (const { drift, left, top } of this.edges.values()) drift.draw(ctx, left, top, this.fluff);
     this.drawBall();
