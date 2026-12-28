@@ -20,3 +20,8 @@ export function dayLabel(day: number): string {
   const date = new Date(Date.parse(`${FIRST_DAY}T00:00:00Z`) + (day - 1) * DAY_MS);
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+/** "2026-12-28" for a Descent number; how the question calendar names days. */
+export function dateKey(day: number): string {
+  return new Date(Date.parse(`${FIRST_DAY}T00:00:00Z`) + (day - 1) * DAY_MS).toISOString().slice(0, 10);
+}

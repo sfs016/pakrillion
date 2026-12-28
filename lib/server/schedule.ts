@@ -1,6 +1,8 @@
 import "server-only";
-import { dailyPrompts, endlessPrompts } from "@/data/prompts";
+import calendarFile from "@/data/calendar.json";
+import { dailyPrompts, endlessPrompts, getPrompt, handWritten } from "@/data/prompts";
 import { ROUNDS_PER_DAY } from "@/lib/config";
+import { dateKey } from "@/lib/day";
 import type { Prompt } from "@/lib/types";
 
 /** Small seeded generator (mulberry32), so every server deals the same cards. */
@@ -24,7 +26,13 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return copy;
 }
 
-export const CYCLE_DAYS = Math.floor(dailyPrompts.length / ROUNDS_PER_DAY);
+/** Date ("2027-01-05") to its seven question ids. Written by `npm run questions`. */
+export type Calendar = Record<string, string[]>;
+const calendar: Calendar = calendarFile;
+
+/** What dates outside the calendar fall back to. Approvals never change it. */
+const dealt = handWritten.filter((item) => item.pool === "daily");
+export const CYCLE_DAYS = Math.floor(dealt.length / ROUNDS_PER_DAY);
 
 /** Deals prompts category by category so each day gets a mix. */
 function dealByCategory(pool: readonly Prompt[], days: number, random: () => number): Prompt[][] {
@@ -34,17 +42,23 @@ function dealByCategory(pool: readonly Prompt[], days: number, random: () => num
   return hands.map((hand) => shuffle(hand, random));
 }
 
+/** The seven prompts for a Descent: the calendar's, or dealt if it has none. */
+export function promptsForDay(day: number): Prompt[] {
+  const planned = calendar[dateKey(day)]?.map(getPrompt).filter((item) => item !== undefined);
+  return planned?.length === ROUNDS_PER_DAY ? planned : dealPrompts(day);
+}
+
 /**
- * The seven prompts for a Descent. Every prompt appears once per cycle. Each
+ * Deals a day from the hand-written questions. Every prompt appears once per cycle. Each
  * half of the bank stays in its half of the cycle and is re-dealt every time,
  * so sets change but a prompt can't come back within a few days.
  */
-export function promptsForDay(day: number): Prompt[] {
+export function dealPrompts(day: number): Prompt[] {
   const cycle = Math.floor((day - 1) / CYCLE_DAYS);
   const dayInCycle = (day - 1) % CYCLE_DAYS;
   const firstHalfDays = Math.ceil(CYCLE_DAYS / 2);
 
-  const fixed = dealByCategory(dailyPrompts, CYCLE_DAYS, seededRandom(0x5041_4b31));
+  const fixed = dealByCategory(dealt, CYCLE_DAYS, seededRandom(0x5041_4b31));
   const inFirstHalf = dayInCycle < firstHalfDays;
   const half = (inFirstHalf ? fixed.slice(0, firstHalfDays) : fixed.slice(firstHalfDays)).flat();
   const halfDays = inFirstHalf ? firstHalfDays : CYCLE_DAYS - firstHalfDays;
@@ -52,16 +66,21 @@ export function promptsForDay(day: number): Prompt[] {
   return hands[inFirstHalf ? dayInCycle : dayInCycle - firstHalfDays];
 }
 
+/** How far back Endless looks for daily prompts it may reuse. */
+const LOOK_BACK_DAYS = 60;
+/** Today and the next two days stay out of Endless. */
+export const ENDLESS_AHEAD_DAYS = 3;
+
 /**
  * Prompts Endless may deal: its own pool, plus daily prompts already used.
- * Nothing from today or later in the cycle, so Endless never spoils a Daily.
+ * Nothing from today or the next two days, so Endless never spoils a Daily.
  */
 export function endlessPool(day: number): Prompt[] {
   const seen = new Set<string>();
-  for (let past = Math.max(1, day - CYCLE_DAYS); past < day; past++) {
+  for (let past = Math.max(1, day - LOOK_BACK_DAYS); past < day; past++) {
     for (const item of promptsForDay(past)) seen.add(item.id);
   }
-  for (let ahead = 0; ahead < 3; ahead++) {
+  for (let ahead = 0; ahead < ENDLESS_AHEAD_DAYS; ahead++) {
     for (const item of promptsForDay(day + ahead)) seen.delete(item.id);
   }
   return [...endlessPrompts, ...dailyPrompts.filter((item) => seen.has(item.id))];

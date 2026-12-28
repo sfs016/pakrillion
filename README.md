@@ -50,14 +50,18 @@ Spelling variants of Roman Urdu are accepted automatically ("biryani", "biriyani
 
 ## Add questions
 
-Questions live in `data/prompts/`, one file per theme. Copy an existing entry and give it:
+New questions are drafted in batches, checked by a script, approved by a person and scheduled by date:
 
-- a unique `id` and `question`
-- two `gems` (100 points), each with a one-line fact
-- `traps` (15 points): wrong but funny answers, each with a quip
-- answers in four bands: `chai` (10 points), `galli` (30), `hidden` (60) and `summit` (85), with 25 or more in total
+```bash
+npm run questions -- status                       # how many unplayed ones are left
+npm run questions -- check drafts.json            # spelling clashes, thin lists, missing sources
+npm run questions -- review drafts.json page.html # a page to read and approve
+npm run questions -- approve drafts.json --all    # or list the ids to approve
+```
 
-Separate answers with `;` and alternative spellings with `|`. Set `pool: "endless"` to keep a question out of the daily rounds. `npm test` catches missing parts, answers that clash and thin lists. Editing or adding daily questions changes which ones appear on upcoming days.
+Approved questions go in `data/approved.json`, and `data/calendar.json` says which seven play on each date. Days it doesn't cover are dealt from the hand-written questions. [Writing new questions](docs/writing-questions.md) has the format and the rules.
+
+The first 70 questions are in `data/prompts/`, one file per theme. You can edit their answers freely. Set `pool: "endless"` to keep one out of the daily rounds.
 
 The bank is server-only. Importing it into a browser component fails the build.
 

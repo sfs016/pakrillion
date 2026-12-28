@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dailyPrompts } from "@/data/prompts";
+import { handWritten } from "@/data/prompts";
 import { READ_MS, ROUND_MS } from "@/lib/config";
 import { dayNumber, msUntilNextDay } from "@/lib/day";
 import { currentPrompt, gradeRound, nextRound, startSession } from "@/lib/server/game";
-import { CYCLE_DAYS, endlessPool, promptsForDay } from "@/lib/server/schedule";
+import { CYCLE_DAYS, dealPrompts, endlessPool, promptsForDay } from "@/lib/server/schedule";
 import { percentileOf } from "@/lib/server/standing";
 import { seal, unseal } from "@/lib/server/token";
 import type { Mode } from "@/lib/types";
@@ -44,16 +44,16 @@ describe("schedule", () => {
     expect(promptsForDay(3).map((item) => item.id)).toEqual(promptsForDay(3).map((item) => item.id));
   });
 
-  it("uses every daily prompt once per cycle, with a gap before repeats", () => {
+  it("deals every hand-written prompt once per cycle, with a gap before repeats", () => {
     for (const cycle of [0, 1, 5]) {
-      const ids = Array.from({ length: CYCLE_DAYS }, (_, i) => promptsForDay(cycle * CYCLE_DAYS + i + 1))
+      const ids = Array.from({ length: CYCLE_DAYS }, (_, i) => dealPrompts(cycle * CYCLE_DAYS + i + 1))
         .flat()
         .map((item) => item.id);
-      expect(new Set(ids).size).toBe(dailyPrompts.length);
+      expect(new Set(ids).size).toBe(handWritten.filter((item) => item.pool === "daily").length);
     }
     const lastSeen = new Map<string, number>();
     for (let day = 1; day <= 120; day++) {
-      for (const { id } of promptsForDay(day)) {
+      for (const { id } of dealPrompts(day)) {
         const before = lastSeen.get(id);
         if (before !== undefined) expect(day - before).toBeGreaterThanOrEqual(5);
         lastSeen.set(id, day);
