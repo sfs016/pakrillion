@@ -83,7 +83,7 @@ export const sport = [
       ["Shaiza Khan|shaiza", "She led the women's side from its first tours and took a Test hat-trick in 2004."],
     ],
     traps: [
-      ["Captain Jack Sparrow|jack sparrow|captain hook|captain america|captain planet", "Better man-management, worse net run rate."],
+      ["Captain Jack Sparrow|jack sparrow|captain hook|captain america|captain planet", "Lost his ship, his crew and the toss. Still a better net run rate."],
       ["Every uncle|every uncle on tv|my abbu|tv analyst|everyone", "Undefeated in the drawing room since 1992."],
       ["Mohsin Naqvi|najam sethi|chairman pcb|pcb chairman|zaka ashraf", "Picks captains. Changes captains. Technically never tossed a coin."],
     ],

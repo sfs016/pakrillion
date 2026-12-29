@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import calendar from "@/data/calendar.json";
-import { approvedDrafts, dailyPrompts, getPrompt, handWritten } from "@/data/prompts";
+import { approvedDrafts, dailyPrompts, getPrompt, handWritten, retired } from "@/data/prompts";
 import type { Draft } from "@/data/prompts/draft";
 import { ROUNDS_PER_DAY } from "@/lib/config";
 import { dateKey } from "@/lib/day";
@@ -112,5 +112,15 @@ describe("published files", () => {
     for (const { id, on } of approvedDrafts) {
       if (on) for (const [day, ids] of Object.entries(calendar as Record<string, string[]>)) if (ids.includes(id)) expect(day).toBe(on);
     }
+  });
+});
+
+describe("retired questions", () => {
+  it("are real questions that still open on days already played", () => {
+    for (const id of retired) expect(getPrompt(id), id).toBeDefined();
+  });
+
+  it("leave enough behind for a full week of different days", () => {
+    expect(dailyPrompts.filter((item) => !retired.has(item.id)).length).toBeGreaterThanOrEqual(ROUNDS_PER_DAY * 6);
   });
 });

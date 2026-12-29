@@ -16,17 +16,24 @@ Each day gets two new questions and five that have rested longest. A question no
 
 ## Choosing questions
 
-Each batch of 14 should cover at least five categories and mix:
+Every batch should feel written this week. Of 14 questions, over at least five categories:
 
-- **Niche desi** (about 5): things you only know from growing up in it.
-- **South Asian** (about 4): anyone from Delhi, Dhaka or Colombo can play too.
+- **On right now** (about 6): what Pakistan is watching, playing, streaming, ordering and joking about this month. Take these from the trend sources below, never from memory.
+- **Painfully relatable** (about 4): ride-hailing, rishtas, group chats, weddings, university, office. Things people screenshot and send to a cousin.
 - **Pakistanis abroad** (about 2): Bradford, Brampton, Dubai, Houston.
-- **Open to everyone** (about 3): general knowledge with many right answers.
+- **Classics everyone can play** (about 2): cricket, food, cities, old television, with many right answers.
+
+Skip anything that reads like a school quiz: rivers, capitals, flags, elements.
+
+**Jokes:** one short line, dry and specific, in the voice of the funniest cousin in the group chat. "341 views. 300 of them were you, checking." beats any pun. Laugh with people, never at a private person. Every trap scores 15 because it is wrong but witty, so the comeback has to earn it.
+
+**Going stale:** slang and memes last months, not years. Give a question about a passing trend a `note` with the month to look at it again. When a question has gone flat, add its id to `data/retired.json`: it gets no new dates, but days already played keep it.
 
 Good questions have many right answers and an obvious one everybody says first. Skip politics that would start a real fight, jokes about sect, caste, ethnicity or skin colour, and anything that needs a ruling on religion.
 
 ## Where to look for ideas and answers
 
+- **What is trending:** Brandsynario's meme and drama round-ups, Dawn Images, Express Tribune's life and style pages, Google's Year in Search for Pakistan, Spotify Wrapped and the weekly charts, and trend pieces in Daily Times and Pakistan Today. Use pages from the last two months, and note the date.
 - **Full lists:** Wikipedia's "List of ..." pages for actors, dramas, films, musicians, cricket grounds, cities, landmarks and internet memes. Compare the draft with the list and add what is missing.
 - **What people grew up with:** MangoBaaz, Brandsynario, Dawn Images, The Express Tribune, The News and Geo. Their listicles show which snacks, shows, superstitions and memes people still talk about.
 - **Facts for gems:** Wikipedia, Dawn, the Nobel Prize and Guinness sites, or the organisation itself.

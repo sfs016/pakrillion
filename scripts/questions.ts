@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { approvedDrafts, dailyPrompts, handWritten, prompts } from "@/data/prompts";
+import { approvedDrafts, dailyPrompts, handWritten, prompts, retired } from "@/data/prompts";
 import { fromDraft, type Draft } from "@/data/prompts/draft";
 import { dateKey, dayNumber } from "@/lib/day";
 import { checkDraft } from "@/lib/server/check";
@@ -77,7 +77,7 @@ function plan(approved: Draft[]) {
     today: dayNumber(),
     calendar,
     // Approved questions lead; the hand-written ones fill in behind them.
-    bank: [...approved.map(fromDraft), ...handWritten.filter((item) => item.pool === "daily")],
+    bank: [...approved.map(fromDraft), ...handWritten.filter((item) => item.pool === "daily")].filter((item) => !retired.has(item.id)),
     dated: new Map(approved.flatMap((draft) => (draft.on ? [[draft.id, draft.on] as const] : []))),
     fallback: (day) => dealPrompts(day).map((item) => item.id),
   });
@@ -130,7 +130,7 @@ if (command === "check") {
   const calendar: Calendar = JSON.parse(readFileSync(CALENDAR, "utf8"));
   const today = dateKey(dayNumber());
   const played = new Set(Object.entries(calendar).filter(([day]) => day <= today).flatMap(([, ids]) => ids));
-  const waiting = dailyPrompts.filter((item) => !played.has(item.id));
+  const waiting = dailyPrompts.filter((item) => !played.has(item.id) && !retired.has(item.id));
   const last = Object.keys(calendar).at(-1);
   console.log(`${dailyPrompts.length} daily questions, ${waiting.length} not played yet, about ${Math.floor(waiting.length / NEW_PER_DAY)} days of new ones.`);
   console.log(last ? `Planned until ${last}.` : "Nothing planned yet.");
