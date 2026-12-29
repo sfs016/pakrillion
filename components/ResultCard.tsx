@@ -38,6 +38,7 @@ export function ResultCard({ result, lifeRestored, last, token, onNext }: Props)
           <TierIcon points={result.points} size={64} />
           <div>
             <h2>{tier.name}</h2>
+            {result.points === 100 && <p className="motto">{tier.meaning}</p>}
             <p className="gain">{result.points ? `+${result.points} points` : "No points"}</p>
           </div>
         </div>

@@ -1,29 +1,29 @@
 type Art = { rows: string[]; palette: Record<string, string> };
 
 const ART: Record<string, Art> = {
-  npc: {
-    palette: { o: "#2b3542", h: "#5f6f82", f: "#c9d4e0", d: "#9fadbd", k: "#2b3542", s: "#7d8da0" },
-    rows: ["............", "..oooooooo..", ".ohhhhhhhho.", ".ohhhhhhhho.", ".offffffffo.", ".ofkkffkkfo.", ".ofkkffkkfo.", ".offffffffo.", ".offkkkkfdo.", ".offfffdddo.", "..oooooooo..", ".osssssssso."],
+  dizzy: {
+    palette: { o: "#5a2f1c", h: "#3a2114", f: "#e0a875", d: "#b97f50", w: "#fff3da", k: "#24150a", r: "#e5386d" },
+    rows: ["..h..h..h...", "..hhhhhhhh..", ".hhhhhhhhhh.", ".hffhffhffh.", ".offffffffo.", ".owwwffkfko.", ".owkwfffkfo.", ".owwwffkfko.", ".offffffffo.", ".ofkkkkkkfo.", "..offfrrfo..", "...ooorroo.."],
   },
-  glasses: {
-    palette: { o: "#5b2342", h: "#7a2f55", f: "#ffd0de", k: "#3a1530", w: "#ffffff", e: "#e5386d" },
-    rows: ["...oooooo...", "..ohhhhhho..", ".ohhhhhhhho.", ".ohffffffho.", ".kkkkffkkkk.", ".kwekkkkwek.", ".kwwkffkwwk.", ".kkkkffkkkk.", ".offffffffo.", ".offffkkffo.", "..offfkffo..", "...oooooo..."],
+  jugaad: {
+    palette: { o: "#5b2342", m: "#ffd0de", h: "#e5386d", d: "#a81f4b", y: "#ffb224" },
+    rows: ["..oo....oo..", ".omo....omo.", ".omo....omo.", ".ommo..ommo.", "..ommoommo..", "...ommmmo...", "....ohho....", "....ohdo....", "...yyyyyy...", "....ohdo....", "....ohdo....", ".....oo....."],
   },
-  house: {
-    palette: { o: "#17375c", r: "#e5386d", d: "#a81f4b", w: "#fff3da", s: "#d8c4a4", k: "#7a4a2b", b: "#7cc8ff", g: "#ffc93d" },
-    rows: [".....oo.....", "....orro....", "...orrrdo...", "..orrrrrdo..", ".orrrrrrrdo.", "orrrrrrrrrdo", "oowwwwwwwsoo", ".owbbwkkwso.", ".owbbwkkwso.", ".owwwwkgwso.", ".owwwwkkwso.", ".oooooooooo."],
+  bat: {
+    palette: { o: "#17375c", w: "#ffe3b0", d: "#d9a566", h: "#3aa7e0", b: "#7cc8ff", r: "#e5386d", l: "#ff9fb8" },
+    rows: [".........oo.", "........ohho", ".......ohbo.", "......ohbo..", "....oowbo...", "...owwwoo...", "..owwwdo....", ".owwwdo.ooo.", "owwwdo.olrro", "owwdo..orrro", ".odo...orrro", "..o.....ooo."],
   },
-  star: {
-    palette: { o: "#3b2466", v: "#c3a6ff", l: "#eee3ff", d: "#8a63d6", k: "#1d1033", w: "#ffffff" },
-    rows: [".....oo.....", "....ollo....", "....olvo....", "ooooolvooooo", "olllllvvvvdo", ".okkkkkkkko.", "..kwkkkkwk..", "..okkvvkko..", "..olvvvvdo..", ".olvvddvvdo.", ".olddoodddo.", ".oooo..oooo."],
+  turban: {
+    palette: { o: "#3b2466", v: "#c3a6ff", l: "#e6d9ff", d: "#8a63d6", g: "#ffc93d", f: "#d9a06f", k: "#2a1c3f" },
+    rows: [".......gg...", "......gggo..", "...ooovvgo..", "..olvvdvvvo.", ".olvvdvvdvvo", ".ovvdvvdvvdo", ".odvggvvvdoo", "..oogoooodo.", "..offffffo..", "..ofkffkfo..", "..offkkffo..", "...offffo..."],
   },
   gem: {
     palette: { o: "#0a5a3c", a: "#e6fff3", b: "#6dffbd", c: "#22cf85", d: "#0f9a60" },
     rows: ["............", "..oooooooo..", ".oaabbbbcco.", "oaabbbbbccdo", "oooooooooooo", "oabbabbccddo", ".oabbabcddo.", "..obbabcdo..", "...obbcdo...", "....obdo....", ".....oo.....", "............"],
   },
-  baap: {
-    palette: { o: "#7a4a08", g: "#ffc93d", l: "#fff0a8", r: "#e5386d", f: "#d9a06f", d: "#b97f50", k: "#24150a", w: "#8fd0ff" },
-    rows: [".o...oo...o.", ".go.oggo.og.", ".ggoglggogg.", ".grggrrggrg.", ".oooooooooo.", ".offffffffo.", ".kkkkkkkkkk.", ".okwkffkwko.", ".offfddfffo.", "kokkkddkkkok", ".kkkkkkkkkk.", "..offffffo.."],
+  crown: {
+    palette: { o: "#7a4a08", g: "#ffc93d", l: "#fff0a8", d: "#e0962a", r: "#e5386d", e: "#12b36b" },
+    rows: ["............", ".....oo.....", "....ollo....", "o....gg....o", "go..oggo..og", "ggo.oggo.ogg", "gggoggggoggd", "ogglgggggddo", "oggggggggddo", "orrgeegrrgdo", "oggggggggddo", ".oooooooooo."],
   },
   miss: {
     palette: { o: "#5c1f22", r: "#ff8d7a", d: "#d8503f" },
@@ -43,11 +43,11 @@ export type IconName = keyof typeof ART;
 
 const BY_POINTS: Record<number, IconName> = {
   0: "miss",
-  10: "npc",
-  15: "glasses",
-  30: "house",
-  60: "star",
-  85: "baap",
+  10: "dizzy",
+  15: "jugaad",
+  30: "bat",
+  60: "turban",
+  85: "crown",
   100: "gem",
 };
 

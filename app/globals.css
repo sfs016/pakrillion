@@ -567,6 +567,11 @@ button {
   line-height: 1;
 }
 
+.motto {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
 .gain {
   margin-top: 4px;
   font-family: var(--pixel);

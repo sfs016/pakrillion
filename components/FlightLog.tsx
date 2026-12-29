@@ -81,6 +81,7 @@ export function FlightLog({ flight, today, link, record, onHome, onEndless, onPa
           <p className="rank">
             <TierIcon points={rank.points} size={60} />
             <strong>{rank.name}</strong>
+            {rank.points === 100 && <span>{rank.meaning}</span>}
           </p>
           <p className="line">{line}</p>
         </section>
