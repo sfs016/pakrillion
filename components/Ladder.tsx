@@ -51,6 +51,8 @@ export function Ladder({ scene, points, falling, onPass, onSkip }: Props) {
         tag.current.style.transform = `translate(${x}px, ${pilot.chest}px) translate(-50%, -100%)`;
       }
       const heights = scene.rungs();
+      // A closing keyboard or a hidden toolbar moves the ground.
+      setRungs((old) => (old[5] === heights[5] ? old : heights));
       while (passed + 1 < TIERS.length && pilot.boots >= heights[passed + 1] - 0.5) {
         passed++;
         setReached(passed);

@@ -57,12 +57,16 @@ interface Glide {
   above: number;
   start: number;
   length: number;
+  /** Where the pilot hung before the updraught that starts every drop. */
+  below: number;
   points: number;
   onLand: () => void;
 }
 
 /** Rows from the top of the canopy, snow included, to the boots. */
 const PILOT = 72;
+/** Seconds of updraught that carry the pilot from the question to the top of the ladder. */
+const LIFT = 0.45;
 /** Out of sight above the screen. */
 const ABOVE = -24;
 
@@ -93,6 +97,11 @@ export class Scene {
   private titled = true;
   /** The row a sign centres on, when the page wants it level with something. */
   private signRow: number | null = null;
+  /** Rows the scenery is lowered by, or raised by if negative, to keep the landmark in the open. */
+  private pan = 0;
+  private panNow = 0;
+  /** The part of the canvas that toolbars leave in sight, in CSS pixels. */
+  private seen = Infinity;
   private anchorX = 0.5;
   private anchorXNow = 0.5;
   private frame = 0;
@@ -282,9 +291,12 @@ export class Scene {
   }
 
   resize(): void {
-    const cssWidth = this.canvas.clientWidth || window.innerWidth;
-    const cssHeight = this.canvas.clientHeight || window.innerHeight;
-    const scale = cssWidth < 700 ? 3 : cssWidth < 1800 ? 4 : 5;
+    const frame = this.canvas.parentElement;
+    const cssWidth = frame?.clientWidth || window.innerWidth;
+    const cssHeight = frame?.clientHeight || window.innerHeight;
+    // Phones see more of the view, in blocks that are a whole number of real pixels.
+    const dots = window.devicePixelRatio || 1;
+    const scale = cssWidth < 700 ? Math.max(1, Math.round((7 / 3) * dots)) / dots : cssWidth < 1800 ? 4 : 5;
     const width = Math.ceil(cssWidth / scale);
     const height = Math.ceil(cssHeight / scale);
     if (width === this.width && height === this.height) return;
@@ -292,6 +304,8 @@ export class Scene {
     this.height = height;
     this.canvas.width = width;
     this.canvas.height = height;
+    this.canvas.style.width = `${width * scale}px`;
+    this.canvas.style.height = `${height * scale}px`;
     this.ctx.imageSmoothingEnabled = false;
     this.zone = buildZone(this.zoneId, width, height);
     this.flakes = [];
@@ -329,6 +343,26 @@ export class Scene {
     if (again && !this.still) this.anchorNow = ABOVE / this.height;
   }
 
+  /**
+   * Moves the scenery up or down on phones, so its landmark shows between a card
+   * and whatever covers the bottom. In CSS pixels; leave both out to put it back.
+   */
+  setFrame(top?: number, bottom?: number): void {
+    const row = (y: number) => (y / (this.canvas.clientHeight || 1)) * this.height;
+    const { crown, foot } = this.zone ?? { crown: 0, foot: 0 };
+    if (bottom !== undefined) this.pan = Math.round(row(bottom) - foot);
+    else this.pan = top === undefined ? 0 : Math.round(Math.min(this.height * 0.2, Math.max(0, row(top) + 6 - crown)));
+    if (this.still) {
+      this.panNow = this.pan;
+      this.draw();
+    }
+  }
+
+  /** How much of the canvas shows between a phone's toolbars, in CSS pixels. */
+  setSeen(height: number): void {
+    this.seen = height;
+  }
+
   /** Signs that belong to the title screen, level with a point in CSS pixels if given. */
   setTitled(titled: boolean, level?: number): void {
     this.titled = titled;
@@ -342,7 +376,8 @@ export class Scene {
    */
   private rows(): { start: number; rungs: number[] } {
     const scale = (this.canvas.clientHeight || 1) / this.height;
-    const ground = Math.round(this.height * GROUND) + BOOTS - 11;
+    // The lowest name must clear the browser's own bar.
+    const ground = Math.min(Math.round(this.height * GROUND) + BOOTS - 11, Math.floor((this.seen - 24) / scale));
     const start = Math.min(Math.round(64 / scale) + PILOT, Math.round(this.height * 0.42));
     return { start, rungs: TIERS.map((_, index) => Math.round(start + ((ground - start) * (index + 1)) / TIERS.length)) };
   }
@@ -362,7 +397,11 @@ export class Scene {
   /** Where the pilot is drawn, in CSS pixels. */
   pilot(): { x: number; chest: number; boots: number } {
     const scale = (this.canvas.clientHeight || 1) / this.height;
-    return { x: this.pose.x * scale, chest: (this.pose.y - 3) * scale, boots: (this.pose.y + BOOTS) * scale };
+    return { x: this.pose.x * scale, chest: (this.pose.y - 3) * scale, boots: this.lifting() ? 0 : (this.pose.y + BOOTS) * scale };
+  }
+
+  private lifting(): boolean {
+    return this.glide !== null && this.time < this.glide.start;
   }
 
   private moveTo(x: number, y: number): void {
@@ -404,11 +443,8 @@ export class Scene {
     if (loops) this.wipe = 1;
     const start = loops ? 0 : this.wrap(from);
     this.depth = start;
-    if (!waiting) {
-      this.anchorXNow = x;
-      this.anchorNow = ABOVE / this.height;
-    }
-    this.glide = { from: start, to: this.wrap(to), above: this.anchorNow, start: this.time, length: fallSeconds(points), points, onLand };
+    const above = waiting ? this.anchorNow : this.standing(0);
+    this.glide = { from: start, to: this.wrap(to), above, below: this.anchorNow, start: this.time + (waiting ? 0 : LIFT), length: fallSeconds(points), points, onLand };
     // The labels read the pose before the next frame is drawn.
     this.pose = this.hang();
   }
@@ -421,7 +457,7 @@ export class Scene {
   /** How much of the current glide is done, 0 to 1. */
   private progress = (): number => {
     if (!this.glide) return 1;
-    const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
+    const t = Math.min(1, Math.max(0, (this.time - this.glide.start) / this.glide.length));
     return t - (Math.sin(t * Math.PI * 2) / (Math.PI * 2)) * 0.6;
   };
 
@@ -471,12 +507,16 @@ export class Scene {
   private update(step: number): void {
     if (!this.glide) this.anchorNow += (this.anchor - this.anchorNow) * Math.min(1, step * 5);
     this.anchorXNow += (this.anchorX - this.anchorXNow) * Math.min(1, step * 5);
+    this.panNow += (this.pan - this.panNow) * Math.min(1, step * 4);
     this.wipe = Math.max(0, this.wipe - step * 1.6);
     this.shake = Math.max(0, this.shake - step * 2);
     this.snow(step);
     if (this.cut && this.time - this.cut.at > 6) this.cut = null;
 
-    if (this.glide) {
+    if (this.glide && this.lifting()) {
+      const left = (this.glide.start - this.time) / LIFT;
+      this.anchorNow = this.glide.above + (this.glide.below - this.glide.above) * left * left * (3 - 2 * left);
+    } else if (this.glide) {
       const t = Math.min(1, (this.time - this.glide.start) / this.glide.length);
       const eased = this.progress();
       this.depth = this.glide.from + (this.glide.to - this.glide.from) * eased;
@@ -599,7 +639,7 @@ export class Scene {
       const span = this.width + image.width;
       x = ((((x + image.width + this.time * drift) % span) + span) % span) - image.width;
     }
-    return { x: Math.round(x), y: Math.round(layer.y - camera * speed) };
+    return { x: Math.round(x), y: Math.round(layer.y - camera * speed + this.panNow * (1 - this.depth / MAX_DEPTH)) };
   }
 
   private drawLayer(layer: Layer, camera: number): void {

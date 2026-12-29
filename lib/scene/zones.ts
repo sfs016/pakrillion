@@ -22,6 +22,10 @@ export interface Layer {
 }
 
 export interface Zone {
+  /** The row where the landmark starts, before any descent. */
+  crown: number;
+  /** The row where it can be cut off: the clouds round a mountain, or a front gate. */
+  foot: number;
   sky: HTMLCanvasElement;
   skySpeed: number;
   back: Layer[];
@@ -89,13 +93,15 @@ function buildK2(w: number, h: number): Zone {
 
   // K2 itself, as seen from Concordia: a lone, steep pyramid of dark rock,
   // sunlit on one side, with the Shoulder stepping out below the summit.
-  const speed = 0.3;
   const wideScreen = w > 220;
+  // A phone is too narrow for the lower slopes to read as a mountain, so the
+  // whole peak stays in view there and only sinks slowly into the clouds.
+  const speed = wideScreen ? 0.3 : 0.07;
   const summitPad = 16;
-  const peakTop = Math.round(h * (wideScreen ? 0.46 : 0.56)) - summitPad;
+  const peakTop = Math.round(h * (wideScreen ? 0.46 : 0.33)) - summitPad;
   const massH = Math.ceil(ground - peakTop + TRAVEL * speed + 24);
   const [mountain, m] = makeCanvas(w, massH);
-  const apex = Math.round(w * (wideScreen ? 0.64 : 0.7));
+  const apex = Math.round(w * (wideScreen ? 0.64 : 0.65));
   const sun = hex("#fff3d9");
   const snow = hex("#f1f0f4");
   const blue = hex("#9dbbe8");
@@ -104,7 +110,7 @@ function buildK2(w: number, h: number): Zone {
   const rock = hex("#6d5c73");
   const rockDark = hex("#3d3b60");
   const rockInk = hex("#2c2c4d");
-  const steep = wideScreen ? 1 : 0.62;
+  const steep = wideScreen ? 1 : 0.68;
   paint(m, w, massH, (x, row) => {
     const y = row - summitPad;
     if (y < 0) return null;
@@ -238,18 +244,26 @@ function buildK2(w: number, h: number): Zone {
   puff(330, 0.62, 84, 0.95, 5, 1.1);
   puff(470, 0.2, 60, 1.1, 6, -1.5);
   puff(640, 0.6, 52, 1, 7, 1.3);
+  // On a phone the clouds hide the foot of the mountain for the whole flight.
+  const deck: Layer[] = [
+    { image: cloudSea(w, h, ["#ffffff", "#dfeafb", "#c3d4f3"], true), x: 0, y: h * 0.6, speed: 0.07 },
+    { image: near, x: 0, y: grounded(ground + 40, 150, 0.22), speed: 0.22 },
+    { image: cloudSea(w, h, ["#ffffff", "#e8f0fd", "#d0ddf6"], true, 23), x: 0, y: h * 0.78, speed: 0.12 },
+  ];
   const sea: Layer = { image: cloudSea(w, 84, ["#ffffff", "#dfeafb", "#b9ccf0"]), x: 0, y: h * 0.86, speed: 0.62 };
 
   return {
+    crown: peakTop + summitPad,
+    foot: Math.round(h * 0.6) + 22,
     sky: skyLayer(w, h, 0.12, ["#1b2f73", "#2f5fb0", "#5c9fd9", "#a8d6ea", "#ffe9c4", "#ffcfa3"], 0.006),
     skySpeed: 0.12,
     back: [
       { image: far, x: 0, y: h * 0.72, speed: 0.12 },
-      { image: near, x: 0, y: grounded(ground + 40, 150, 0.22), speed: 0.22 },
+      ...(wideScreen ? [deck[1]] : []),
       ...clouds.slice(0, 2),
       { image: mountain, x: 0, y: peakTop, speed },
-      { image: sign, x: apex - Math.floor(sign.width / 2), y: peakTop + summitPad + 48, speed, title: true },
-      sea,
+      { image: sign, x: apex - Math.floor(sign.width / 2), y: peakTop + summitPad + (wideScreen ? 48 : 46), speed, title: true },
+      ...(wideScreen ? [sea] : deck),
       ...clouds.slice(2, 4),
       { image: camp, x: 0, y: ground - 52 + TRAVEL, speed: 1 },
     ],
@@ -258,15 +272,15 @@ function buildK2(w: number, h: number): Zone {
 }
 
 /** The bank of cloud that each landmark pokes out of on the title screen. */
-function cloudSea(w: number, h: number, colours: string[]): HTMLCanvasElement {
+function cloudSea(w: number, h: number, colours: string[], endless = false, seed = 0): HTMLCanvasElement {
   const [canvas, ctx] = makeCanvas(w, h);
   const [top, mid, low] = colours.map(hex);
-  const edge = (x: number) => 9 + Math.abs(Math.sin(x / 11 + 1)) * -6 + Math.abs(Math.sin(x / 6.3)) * -3 + noise(x / 20, 0, 77) * 12;
+  const edge = (x: number) => 9 + Math.abs(Math.sin(x / 11 + 1 + seed)) * -6 + Math.abs(Math.sin(x / 6.3 + seed)) * -3 + noise(x / 20, 0, 77 + seed) * 12;
   paint(ctx, w, h, (x, y) => {
     const e = edge(x);
     if (y < e) return null;
     // The underside is ragged cloud too, with a shadow along its hem.
-    const hem = h * 0.6 + Math.abs(Math.sin(x / 17 + 2)) * 9 + noise(x / 13, 2, 79) * h * 0.26;
+    const hem = endless ? h : h * 0.6 + Math.abs(Math.sin(x / 17 + 2)) * 9 + noise(x / 13, 2, 79) * h * 0.26;
     if (y > hem) return null;
     if (y > hem - 3) return mid;
     const t = (y - e) / 26 + (noise(x / 9, y / 4, 78) - 0.5) * 0.7;
@@ -447,10 +461,12 @@ function buildLahore(w: number, h: number): Zone {
   const minarSpeed = (minarStart - (ground + 4 - minarH)) / TRAVEL;
   const mosqueSpeed = wideScreen ? 0.05 : 0.02;
   return {
+    crown: grounded(ground + 2, mosqueH, mosqueSpeed),
+    foot: grounded(ground + 2, 14, mosqueSpeed),
     sky: skyLayer(w, h, 0.05, ["#0d0a30", "#1e1452", "#47217a", "#8c3486", "#d4506a", "#ff8f5c", "#ffc27a"], 0.011),
     skySpeed: 0.05,
     back: [
-      { image: moon, x: wideScreen ? w * 0.5 : w * 0.08, y: h * (wideScreen ? 0.12 : 0.36), speed: 0.03 },
+      { image: moon, x: w * (wideScreen ? 0.5 : 0.48), y: h * (wideScreen ? 0.12 : 0.45), speed: 0.03 },
       { image: city, x: 0, y: grounded(ground + 2, cityH, mosqueSpeed * 0.7), speed: mosqueSpeed * 0.7 },
       ...clouds.slice(0, 1),
       { image: mosque, x: Math.round(w * (wideScreen ? 0.6 : 0.34) - mosqueW / 2), y: grounded(ground + 2, mosqueH, mosqueSpeed), speed: mosqueSpeed },

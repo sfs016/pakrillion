@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { TIERS, tierFor } from "@/lib/tiers";
 import type { RoundResult } from "@/lib/types";
 import { Crowd } from "./Crowd";
+import { showOpened } from "@/lib/reveal";
 import { FlagAnswer } from "./FlagAnswer";
 import { TierIcon } from "./PixelIcon";
 
@@ -31,42 +32,44 @@ export function ResultCard({ result, lifeRestored, last, token, onNext }: Props)
   }, [ready]);
 
   return (
-    <section className={`card result tier-${result.points}`} style={{ "--tier": tier.color } as React.CSSProperties} aria-live="polite">
-      <div className="stamp">
-        <TierIcon points={result.points} size={64} />
-        <div>
-          <h2>{tier.name}</h2>
-          <p className="gain">{result.points ? `+${result.points} points` : "No points"}</p>
+    <>
+      <section className={`card result tier-${result.points}`} style={{ "--tier": tier.color } as React.CSSProperties} aria-live="polite">
+        <div className="stamp">
+          <TierIcon points={result.points} size={64} />
+          <div>
+            <h2>{tier.name}</h2>
+            <p className="gain">{result.points ? `+${result.points} points` : "No points"}</p>
+          </div>
         </div>
-      </div>
-      <TierTrack points={result.points} />
-      <p className="said">
-        {result.typed ? (
-          <>
-            <q>{result.countedAs ?? result.typed}</q>
-            <span>{result.quip ?? result.fact ?? (result.points ? `${tier.blurb}.` : "Not on our list.")}</span>
-          </>
-        ) : (
-          "Time ran out."
-        )}
-        {lifeRestored && <strong className="life"> You won a life back!</strong>}
-      </p>
-      <Crowd result={result} />
-      <FlagAnswer token={token} result={result} />
-      <p className="gem">
-        <TierIcon points={100} size={24} />
-        <span>
-          <strong>{result.revealedGem.name}</strong> {result.points === 100 ? "was the other 100. " : "was worth 100. "}
-          {result.revealedGem.fact}
-        </span>
-      </p>
-      <Examples result={result} />
-      <div className="next">
+        <TierTrack points={result.points} />
+        <p className="said">
+          {result.typed ? (
+            <>
+              <q>{result.countedAs ?? result.typed}</q>
+              <span>{result.quip ?? result.fact ?? (result.points ? `${tier.blurb}.` : "Not on our list.")}</span>
+            </>
+          ) : (
+            "Time ran out."
+          )}
+          {lifeRestored && <strong className="life"> You won a life back!</strong>}
+        </p>
+        <Crowd result={result} />
+        <FlagAnswer token={token} result={result} />
+        <p className="gem">
+          <TierIcon points={100} size={24} />
+          <span>
+            <strong>{result.revealedGem.name}</strong> {result.points === 100 ? "was the other 100. " : "was worth 100. "}
+            {result.revealedGem.fact}
+          </span>
+        </p>
+        <Examples result={result} />
+      </section>
+      <div className="next dock">
         <button ref={next} type="button" className="button gold wide" disabled={!ready} onClick={onNext}>
-          {last ? "See flight log" : "Next question"}
+          {last ? "See your results" : "Next question"}
         </button>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -99,7 +102,7 @@ export function Examples({ result, open = false }: { result: RoundResult; open?:
   );
   if (open) return <div className="examples">{list}</div>;
   return (
-    <details className="examples">
+    <details className="examples" onToggle={showOpened}>
       <summary>
         What else counted <ChevronDown size={16} aria-hidden="true" />
       </summary>

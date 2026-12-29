@@ -25,8 +25,13 @@ import { SettingsSheet } from "./SettingsSheet";
 /** How long the pilot stands on the rung before the card explains it. */
 const LANDING_MS = 700;
 
-/** Where the pilot falls, across the screen. Phones leave room for the names. */
-const dropAt = () => (window.innerWidth >= 900 ? 0.7 : 0.36);
+const isWide = () => window.innerWidth >= 900;
+
+/** Where the pilot hangs, across the screen. Phones leave room for the landmark and the names. */
+const dropAt = () => (isWide() ? 0.7 : 0.3);
+
+/** The colour at the top and bottom of a phone, behind its own bars. */
+const SKY: Record<ZoneId, string> = { k2: "#1b2f73", lahore: "#0d0a30" };
 
 type View = "home" | "round" | "fall" | "result" | "log" | "past";
 
@@ -49,6 +54,9 @@ export function Game() {
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
   const [lifeRestored, setLifeRestored] = useState(false);
   const [error, setError] = useState<{ text: string; retry?: () => void; restart?: boolean } | null>(null);
+
+  /** Set when an old day was opened from the list, so its log leads back there. */
+  const [fromPast, setFromPast] = useState(false);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene | null>(null);
@@ -87,6 +95,13 @@ export function Game() {
     };
   }, []);
 
+  // Phones colour the space around their own buttons to match the page.
+  useEffect(() => {
+    const colour = view === "log" || view === "past" ? "#042418" : SKY[settings.zone];
+    document.documentElement.style.setProperty("--around", colour);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);
+  }, [view, settings.zone]);
+
   useEffect(() => sound.current?.setThinking(view === "round"), [view]);
 
   // A tab left open past midnight gets the new Descent.
@@ -104,38 +119,56 @@ export function Game() {
 
   const earned = flight?.results[flight.results.length - 1]?.points ?? 0;
 
+  /** A tap has been made and the next screen is on its way. */
+  const away = busy && (view === "home" || view === "result");
+
   // Keep the pilot in the open space that the cards and the keyboard leave.
   const layout = useCallback(() => {
     const viewport = window.visualViewport;
     const visible = viewport?.height ?? window.innerHeight;
-    document.documentElement.style.setProperty("--visible", `${visible}px`);
+    const wide = isWide();
+    // iPhones push the page up when the keyboard opens. Push it back.
     if (viewport && viewport.offsetTop > 0) window.scrollTo(0, 0);
-    const full = window.innerHeight;
-    const wide = window.innerWidth >= 900;
+    document.documentElement.style.setProperty("--shift", `${viewport?.offsetTop ?? 0}px`);
+    // The keyboard opens before the question arrives; the old screen shouldn't squash under it.
+    if (away) return;
+    document.documentElement.style.setProperty("--visible", `${visible}px`);
     scene.current?.resize();
-    // The mountain's sign is level with the pitch beside it, or on phones just above it.
-    const beside = stage.current?.querySelector(wide ? ".pitch" : ".launch")?.getBoundingClientRect();
-    scene.current?.setTitled(view === "home", beside && (wide ? beside.top + beside.height / 2 : beside.top - 28));
+    scene.current?.setSeen(document.documentElement.clientHeight);
+    const full = canvas.current?.clientHeight || window.innerHeight;
+    // The mountain's sign is level with the pitch beside it. Phones have it across the middle of the peak.
+    const beside = wide ? stage.current?.querySelector(".pitch")?.getBoundingClientRect() : undefined;
+    scene.current?.setTitled(view === "home", beside && beside.top + beside.height / 2);
+    // Measured without the entrance animations, which are still moving.
+    const box = (selector: string) => {
+      const element = stage.current?.querySelector<HTMLElement>(selector);
+      return element ? { top: element.offsetTop, bottom: element.offsetTop + element.offsetHeight } : undefined;
+    };
+    const card = box(".card");
+    const launch = box(".launch");
+    if (wide || view === "fall") scene.current?.setFrame();
+    else if (view === "home") scene.current?.setFrame(undefined, launch?.top);
+    else if (card) scene.current?.setFrame(card.bottom);
     if (view === "fall" || (wide && (view === "round" || view === "result"))) {
       scene.current?.perch(dropAt(), view === "round" ? 0 : earned);
       return;
     }
     if (view === "home" && !wide) {
       // Between the title and the buttons, however tall the phone is.
-      const title = stage.current?.querySelector(".title")?.getBoundingClientRect();
-      const launch = stage.current?.querySelector(".launch")?.getBoundingClientRect();
-      if (title && launch) scene.current?.setAnchor(0.5, ((title.bottom + launch.top) / 2 + 40) / full);
+      const title = box(".title");
+      if (title && launch) scene.current?.setAnchor(dropAt(), ((title.bottom + launch.top) / 2 + 30) / full);
       return;
     }
     if (view === "home" || view === "past" || view === "log") {
-      scene.current?.setAnchor(wide ? 0.72 : 0.5, wide ? 0.38 : 0.5);
+      scene.current?.setAnchor(wide ? 0.72 : dropAt(), wide ? 0.38 : 0.5);
       return;
     }
-    const card = stage.current?.querySelector(".card")?.getBoundingClientRect();
     const top = card ? card.bottom : visible * 0.4;
-    const middle = Math.min((top + visible) / 2 + 24, visible - 40);
-    scene.current?.setAnchor(0.5, Math.max(0.3, middle / full));
-  }, [view, earned]);
+    const bottom = box(".next")?.top ?? visible;
+    // Without room for the whole parachute, its top tucks in behind the card.
+    const middle = Math.min((top + bottom) / 2 + 30, bottom - 50);
+    scene.current?.setAnchor(dropAt(), middle / full);
+  }, [view, earned, away]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -147,10 +180,12 @@ export function Game() {
     void document.fonts.ready.then(layout);
     window.addEventListener("resize", layout);
     window.visualViewport?.addEventListener("resize", layout);
+    window.visualViewport?.addEventListener("scroll", layout);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", layout);
       window.visualViewport?.removeEventListener("resize", layout);
+      window.visualViewport?.removeEventListener("scroll", layout);
     };
   }, [mounted, layout, view]);
 
@@ -313,6 +348,7 @@ export function Game() {
 
   function goHome() {
     setLeaving(false);
+    setFromPast(false);
     setView("home");
     setFlight(null);
     setError(null);
@@ -322,6 +358,12 @@ export function Game() {
   function openLog() {
     sound.current?.landing();
     setView("log");
+  }
+
+  /** Opens a day from the list, and remembers to come back to it. */
+  function openDay(descent: number) {
+    setFromPast(true);
+    void takeOff("daily", descent);
   }
 
   function openPast() {
@@ -345,15 +387,17 @@ export function Game() {
 
   return (
     <>
-      <canvas ref={canvas} className="sky" aria-hidden="true" />
+      <div className="sky" aria-hidden="true">
+        <canvas ref={canvas} />
+      </div>
       <input ref={keyboardKeeper} className="keeper" tabIndex={-1} aria-hidden="true" readOnly={false} />
 
       {view === "past" ? (
-        <PastDays today={day} record={record} busy={busy} onHome={goHome} onOpen={(descent) => void takeOff("daily", descent)} />
+        <PastDays today={day} record={record} busy={busy} onHome={goHome} onOpen={openDay} />
       ) : view === "log" && flight ? (
-        <FlightLog flight={flight} today={day} onPast={openPast} link={settings.link} record={record} onHome={goHome} onEndless={() => void takeOff("endless")} />
+        <FlightLog flight={flight} today={day} onPast={openPast} fromPast={fromPast} link={settings.link} record={record} onHome={fromPast ? openPast : goHome} onEndless={() => void takeOff("endless")} />
       ) : (
-        <div ref={stage} className={`stage at-${view}`}>
+        <div ref={stage} className={`stage at-${view}${away ? " away" : ""}`}>
           <header className="top">
             {inFlight ? (
               <Progress flight={shown!} onQuit={view === "fall" ? undefined : view === "round" ? () => setLeaving(true) : state!.mode === "endless" ? endEndless : goHome} />
@@ -381,25 +425,27 @@ export function Game() {
             <main className="home">
               <div className="title">
                 <h1>Pakrillion</h1>
-                <p>{mounted ? `Daily Descent #${day}` : "The Daily Descent"}</p>
+                <p>
+                  Daily Descent {mounted && `#${day}`} {mounted && <small>{dayLabel(day)}</small>}
+                </p>
               </div>
               <div className="launch">
-                <p className="pitch">Seven questions. The rarer your answer, the higher you score.</p>
-                <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
-                  {busy ? "Opening the hatch" : today?.state.over ? "See today’s flight log" : today ? "Resume today’s descent" : "Jump"}
-                </button>
-                <p className="when">
-                  {mounted &&
-                    (today?.state.over ? (
-                      <>
-                        You scored {today.state.score}. Next Descent in <Countdown />
-                      </>
-                    ) : today ? (
-                      `Question ${today.state.played + 1} of ${ROUNDS_PER_DAY} is next. ${today.state.score} points so far`
-                    ) : (
-                      `${dayLabel(day)}${record.streak > 0 && record.lastDay >= day - 1 ? `. ${record.streak} day streak` : ""}`
-                    ))}
+                <p className="pitch">
+                  {today?.state.over ? (
+                    <>
+                      You scored {today.state.score}. Next Descent in <Countdown />
+                    </>
+                  ) : today ? (
+                    `Question ${today.state.played + 1} of ${ROUNDS_PER_DAY} is next. ${today.state.score} points so far.`
+                  ) : mounted && record.streak > 1 && record.lastDay === day - 1 ? (
+                    `${record.streak} day streak. Play today to keep it.`
+                  ) : (
+                    "Seven questions. The rarer your answer, the higher you score."
+                  )}
                 </p>
+                <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
+                  {today?.state.over ? "See your results" : today ? "Resume" : "Jump"}
+                </button>
                 <div className="more">
                   <button type="button" className="button plain" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
                     Endless Flight
@@ -513,11 +559,15 @@ function Progress({ flight, onQuit }: { flight: Flight; onQuit?: () => void }) {
   const round = Math.min(ROUNDS_PER_DAY, flight.round ? state.played + 1 : state.played);
   return (
     <div className="progress">
-      {onQuit && (
-        <button type="button" className="icon-button" onClick={onQuit} aria-label={state.mode === "endless" ? "End this flight" : "Leave to the menu"}>
-          <X size={20} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="icon-button"
+        disabled={!onQuit}
+        onClick={onQuit}
+        aria-label={state.mode === "endless" ? "End this flight" : "Leave to the menu"}
+      >
+        <X size={20} />
+      </button>
       {state.mode === "daily" ? (
         <div className="tally">
           <p>

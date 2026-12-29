@@ -1,11 +1,12 @@
 "use client";
 
-import { CalendarDays, Check, ChevronDown, Copy, House, Infinity as InfinityIcon, MessageCircle } from "lucide-react";
+import { ArrowLeft, CalendarDays, Check, ChevronDown, Copy, House, Infinity as InfinityIcon, MessageCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { dayLabel, msUntilNextDay } from "@/lib/day";
 import type { Flight, PlayerRecord } from "@/lib/saves";
 import { MAX_SCORE, shareDaily, shareEndless, whatsAppLink } from "@/lib/share";
 import { RANKS, rankIndex, tierFor } from "@/lib/tiers";
+import { showOpened } from "@/lib/reveal";
 import type { QuestionStats, RoundResult } from "@/lib/types";
 import { useDayStats } from "@/lib/useDayStats";
 import { Crowd } from "./Crowd";
@@ -26,6 +27,8 @@ interface Props {
   onHome: () => void;
   onEndless: () => void;
   onPast: () => void;
+  /** Opened from the list of days, so the way out leads back to it. */
+  fromPast: boolean;
 }
 
 export function Countdown() {
@@ -39,7 +42,7 @@ export function Countdown() {
   return <time suppressHydrationWarning>{parts.map((part) => String(part).padStart(2, "0")).join(":")}</time>;
 }
 
-export function FlightLog({ flight, today, link, record, onHome, onEndless, onPast }: Props) {
+export function FlightLog({ flight, today, link, record, onHome, onEndless, onPast, fromPast }: Props) {
   const { state, results, standing } = flight;
   const daily = state.mode === "daily";
   const { tier: rank, line } = RANKS[rankIndex(state.score, state.played)];
@@ -64,8 +67,8 @@ export function FlightLog({ flight, today, link, record, onHome, onEndless, onPa
     <main className="log">
       <div className="log-inner">
         <header className="log-top">
-          <button type="button" className="icon-button" onClick={onHome} aria-label="Home">
-            <House size={20} />
+          <button type="button" className="icon-button" onClick={onHome} aria-label={fromPast ? "Back to past days" : "Home"}>
+            {fromPast ? <ArrowLeft size={20} /> : <House size={20} />}
           </button>
           <p>{daily ? `Descent #${state.day}, ${dayLabel(state.day)}` : `Endless Flight, ${state.played} rounds`}</p>
         </header>
@@ -158,7 +161,7 @@ export function FlightLog({ flight, today, link, record, onHome, onEndless, onPa
 function AnswerRow({ result, token, stats }: { result: RoundResult; token: string; stats?: QuestionStats }) {
   const tier = tierFor(result.points);
   return (
-    <details style={{ "--tier": tier.color } as React.CSSProperties}>
+    <details style={{ "--tier": tier.color } as React.CSSProperties} onToggle={showOpened}>
       <summary>
         <TierIcon points={result.points} size={30} />
         <span>
