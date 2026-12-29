@@ -435,20 +435,20 @@ export function Game() {
                   ) : mounted && record.streak > 1 && record.lastDay === day - 1 ? (
                     `${record.streak} day streak. Play today to keep it.`
                   ) : (
-                    "Seven questions. Rarer answers score more."
+                    "Seven questions. Rarer answers score more points."
                   )}
                 </p>
-                <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
+                <button type="button" data-ledge="" className="button main jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
                   {today?.state.over ? "See your results" : today ? "Resume" : "Jump"}
                 </button>
                 <nav className="ways" aria-label="More">
-                  <button type="button" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
+                  <button type="button" className="button plain" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
                     Endless Flight
                   </button>
-                  <button type="button" disabled={!mounted} onClick={openPast}>
+                  <button type="button" className="button plain" disabled={!mounted} onClick={openPast}>
                     Past days
                   </button>
-                  <button type="button" onClick={() => setSheet("help")}>
+                  <button type="button" className="button plain" onClick={() => setSheet("help")}>
                     How to play
                   </button>
                 </nav>
@@ -510,12 +510,12 @@ export function Game() {
         <div className="error" role="alert">
           <p>{error.text}</p>
           {error.retry && (
-            <button type="button" className="button gold" onClick={error.retry}>
+            <button type="button" className="button main" onClick={error.retry}>
               Try again
             </button>
           )}
           {error.restart && (
-            <button type="button" className="button gold" onClick={restartDaily}>
+            <button type="button" className="button main" onClick={restartDaily}>
               Restart this Descent
             </button>
           )}

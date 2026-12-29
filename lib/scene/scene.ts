@@ -684,7 +684,7 @@ export class Scene {
     // Nothing may hide which rung the pilot is on.
     const clear = this.perched !== null;
     if (clear) for (const layer of zone.front) this.drawLayer(layer, camera);
-    drawPilot(ctx, this.pose, this.canopy, this.fluff);
+    drawPilot(ctx, this.pose, this.canopy, this.fluff, this.zoneId);
     if (!clear) for (const layer of zone.front) this.drawLayer(layer, camera);
     this.drawCut();
     for (const { drift, left, top } of this.edges.values()) drift.draw(ctx, left, top, this.fluff);

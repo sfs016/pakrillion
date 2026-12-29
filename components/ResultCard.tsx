@@ -66,7 +66,7 @@ export function ResultCard({ result, lifeRestored, last, token, onNext }: Props)
         <Examples result={result} />
       </section>
       <div className="next dock">
-        <button ref={next} type="button" className="button gold wide" disabled={!ready} onClick={onNext}>
+        <button ref={next} type="button" className="button main wide" disabled={!ready} onClick={onNext}>
           {last ? "See your results" : "Next question"}
         </button>
       </div>

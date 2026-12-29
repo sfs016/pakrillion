@@ -19,7 +19,7 @@ export function LeaveSheet({ daily, score, onLeave, onClose }: Props) {
           : `Your ${score} points still count, but an Endless Flight can’t be picked up again.`}
       </p>
       <div className="more">
-        <button type="button" className="button gold" autoFocus onClick={onClose}>
+        <button type="button" className="button main" autoFocus onClick={onClose}>
           Keep playing
         </button>
         <button type="button" className="button plain" onClick={onLeave}>

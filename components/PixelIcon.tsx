@@ -2,7 +2,7 @@ type Art = { rows: string[]; palette: Record<string, string> };
 
 const ART: Record<string, Art> = {
   dizzy: {
-    palette: { o: "#5a2f1c", h: "#3a2114", f: "#b87546", d: "#8f5733", w: "#fff3da", k: "#24150a", r: "#e5386d" },
+    palette: { o: "#5a2f1c", h: "#3a2114", f: "#c68756", d: "#9d6540", w: "#fff3da", k: "#24150a", r: "#e5386d" },
     rows: ["..h..h..h...", "..hhhhhhhh..", ".hhhhhhhhhh.", ".hffhffhffh.", ".offffffffo.", ".owwwffkfko.", ".owkwfffkfo.", ".owwwffkfko.", ".offffffffo.", ".ofkkkkkkfo.", "..offfrrfo..", "...ooorroo.."],
   },
   jugaad: {
@@ -14,7 +14,7 @@ const ART: Record<string, Art> = {
     rows: [".........oo.", "........ohho", ".......ohbo.", "......ohbo..", "....oowbo...", "...owwwoo...", "..owwwdo....", ".owwwdo.ooo.", "owwwdo.olrro", "owwdo..orrro", ".odo...orrro", "..o.....ooo."],
   },
   turban: {
-    palette: { o: "#3b2466", v: "#c3a6ff", l: "#e6d9ff", d: "#8a63d6", g: "#ffc93d", f: "#b87546", k: "#2a1c3f" },
+    palette: { o: "#3b2466", v: "#c3a6ff", l: "#e6d9ff", d: "#8a63d6", g: "#ffc93d", f: "#c68756", k: "#2a1c3f" },
     rows: [".......gg...", "......gggo..", "...ooovvgo..", "..olvvdvvvo.", ".olvvdvvdvvo", ".ovvdvvdvvdo", ".odvggvvvdoo", "..oogoooodo.", "..offffffo..", "..ofkffkfo..", "..offkkffo..", "...offffo..."],
   },
   gem: {

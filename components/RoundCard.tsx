@@ -76,7 +76,7 @@ export function RoundCard({ round, deadline, readUntil, busy, suggestion, notice
             Did you mean <strong>{suggestion}</strong>?
           </p>
           <div>
-            <button ref={yes} type="button" className="button gold" disabled={busy} onClick={() => onConfirm(true)}>
+            <button ref={yes} type="button" className="button main" disabled={busy} onClick={() => onConfirm(true)}>
               Yes, that
             </button>
             <button type="button" className="button plain" disabled={busy} onClick={() => onConfirm(false)}>
@@ -107,7 +107,7 @@ export function RoundCard({ round, deadline, readUntil, busy, suggestion, notice
             enterKeyHint="send"
             autoFocus
           />
-          <button type="submit" className="button gold" disabled={busy || !answer.trim()}>
+          <button type="submit" className="button main" disabled={busy || !answer.trim()}>
             {busy ? "Checking" : "Answer"}
           </button>
         </form>

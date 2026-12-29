@@ -90,7 +90,7 @@ export function FlightLog({ flight, today, link, record, onHome, onEndless, onPa
         <Drops results={results.slice(-7)} />
 
         <div className="share">
-          <button type="button" className="button gold" onClick={copy}>
+          <button type="button" className="button main" onClick={copy}>
             {copied === "yes" ? <Check size={20} /> : <Copy size={20} />}
             {copied === "yes" ? "Copied" : "Copy result"}
           </button>

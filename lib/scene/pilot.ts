@@ -1,44 +1,82 @@
+import type { ZoneId } from "../zones";
 import type { Drift, Fluff } from "./drift";
 import { line, sprite } from "./raster";
 
-const BODY = [
-  "...ggggg...",
-  "..gwwgggd..",
-  "..vVVVvvd..",
-  "..bfkfkfb..",
-  "..bfffffb..",
-  "...fbbbf...",
-  "f.sshsshs.f",
-  "assshssshsa",
-  ".sshhhhhss.",
-  "..sshsshs..",
-  "..sssssss..",
-  "..pppoppp..",
-  "..ppp.ppp..",
-  "..pp...pp..",
-  "..pp...pp..",
-  "..kk...kk..",
-  "..kkk..kkk.",
-];
-const PALETTE: Record<string, string> = {
-  g: "#12b36b",
-  w: "#ffffff",
-  d: "#0a7a49",
-  v: "#ffb224",
-  V: "#fff0b0",
-  // Brown skin, black hair and a proper moustache.
-  f: "#b87546",
-  b: "#1d1210",
-  s: "#f7f1df",
-  a: "#e9dfc4",
-  h: "#e5386d",
-  o: "#ffb224",
-  p: "#1d4f8c",
-  k: "#2a2145",
+const SKIN = { f: "#c68756", b: "#1d1210", e: "#1d1210" };
+
+interface Outfit {
+  body: string[];
+  palette: Record<string, string>;
+}
+
+/** What he wears for each drop. Both are the same height, so he lands the same way. */
+const OUTFITS: Record<ZoneId, Outfit> = {
+  // Black puffer, mirrored goggles, gloves and snow boots.
+  k2: {
+    body: [
+      "...ggggg...",
+      "..gwwgggd..",
+      "..kkkkkkk..",
+      "..kVVvvvk..",
+      "..fffffff..",
+      "...fbbbf...",
+      "o.hhhhhhh.o",
+      "ohjjjzjjjho",
+      ".jhhhzhhhj.",
+      "..jjjzjjj..",
+      "..hhhzhhh..",
+      "..jjjjjjj..",
+      "..ppp.ppp..",
+      "..pp...pp..",
+      "..tt...tt..",
+      "..tto..tto.",
+      "..kkk..kkk.",
+    ],
+    palette: {
+      ...SKIN,
+      g: "#12b36b",
+      w: "#ffffff",
+      d: "#0a7a49",
+      v: "#ff8a1f",
+      V: "#ffd76a",
+      h: "#343849",
+      j: "#15161f",
+      z: "#ffb224",
+      o: "#ff7a2e",
+      p: "#39415c",
+      t: "#a5602d",
+      k: "#15161f",
+    },
+  },
+  // White shalwar kameez and brown chappals.
+  lahore: {
+    body: [
+      "...bbbbb...",
+      "..bbbbbbb..",
+      "..bbffffb..",
+      "..bfefefb..",
+      "..fffffff..",
+      "...fbbbf...",
+      "f..sfffs..f",
+      "sssssasssss",
+      ".assscsssa.",
+      "..ssscsss..",
+      "..sssassa..",
+      "..sssssaa..",
+      "..sssasaa..",
+      "..sssasaa..",
+      "..aas.saa..",
+      "..ss...sa..",
+      "..kkk..kkk.",
+    ],
+    palette: { ...SKIN, s: "#ffffff", a: "#b9c3dc", c: "#7f8bb0", k: "#6b3a1e" },
+  },
 };
 
+const EDGE = Object.fromEntries(Object.keys(OUTFITS.lahore.palette).map((key) => [key, "#6d4a86"]));
+
 /** Rows from the pose down to the soles of the boots. */
-export const BOOTS = BODY.length;
+export const BOOTS = OUTFITS.k2.body.length;
 
 const HALF = 25;
 
@@ -71,7 +109,7 @@ export function canopyAt({ x, y, time, bank, speed }: PilotPose): { left: number
 }
 
 /** The canopy wears the flag's colours, the same on both sides so it hangs level. */
-export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift: Drift, fluff: Fluff): void {
+export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift: Drift, fluff: Fluff, zone: ZoneId): void {
   const { x, y, time, bank, speed } = pose;
   const canopy = canopyAt(pose);
   const canopyX = canopy.left + HALF;
@@ -117,7 +155,12 @@ export function drawPilot(ctx: CanvasRenderingContext2D, pose: PilotPose, drift:
   });
 
   const kick = Math.sin(time * 2.2) * 0.05 * (1 + speed * 2);
-  sprite(ctx, BODY, PALETTE, bodyX, y, bank * -0.12 + kick);
+  const { body, palette } = OUTFITS[zone];
+  // White cotton needs an edge, or he disappears in front of the marble domes.
+  if (zone === "lahore") {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1]]) sprite(ctx, body, EDGE, bodyX + dx, y + dy, bank * -0.12 + kick);
+  }
+  sprite(ctx, body, palette, bodyX, y, bank * -0.12 + kick);
 
   // Flag on a pole in the right hand.
   const poleX = bodyX + 12;

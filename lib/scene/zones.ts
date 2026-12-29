@@ -215,7 +215,7 @@ function buildK2(w: number, h: number): Zone {
   const climber = [".h.", "bbb", ".b.", "k.k"];
   [0.16, 0.31, 0.67, 0.81, 0.94].forEach((at, i) => {
     const px = Math.round(w * at);
-    sprite(c, climber, { h: "#b87546", b: ["#e5386d", "#ffb224", "#17a864", "#3aa7e0", "#f0573d"][i], k: "#2a2440" }, px, Math.round(groundTop(px)) - 1);
+    sprite(c, climber, { h: "#c68756", b: ["#e5386d", "#ffb224", "#17a864", "#3aa7e0", "#f0573d"][i], k: "#2a2440" }, px, Math.round(groundTop(px)) - 1);
   });
   // Prayer-flag style bunting, in party colours.
   const bunting = ["#17a864", "#ffffff", "#ffb224", "#e5386d", "#3aa7e0"];
@@ -377,7 +377,7 @@ function buildLahore(w: number, h: number): Zone {
   for (let i = 0; i < Math.min(12, w / 11); i++) {
     const px = Math.round(6 + i * (w / Math.min(12, w / 11)));
     if (Math.abs(px - w / 2) < 14) continue;
-    sprite(p, person, { h: "#b87546", b: ["#fff1dd", "#e5386d", "#ffb224", "#3aa7e0", "#17a864"][i % 5], k: "#24183c" }, px, 27 + Math.round(hash(i, 1, 62) * 14));
+    sprite(p, person, { h: "#c68756", b: ["#fff1dd", "#e5386d", "#ffb224", "#3aa7e0", "#17a864"][i % 5], k: "#24183c" }, px, 27 + Math.round(hash(i, 1, 62) * 14));
   }
 
   // A rickshaw and a chai stall by the path.
@@ -404,7 +404,7 @@ function buildLahore(w: number, h: number): Zone {
     "oOOOOOOOOOOOo",
     "oOOOOOOOOOOOo",
   ];
-  sprite(p, stall, { r: "#e5386d", w: "#fff1dd", k: "#50303a", s: "#e6d3e0", h: "#b87546", b: "#3aa7e0", p: "#c9c3d6", c: "#ffb224", o: "#7a4a2b", O: "#a8683a" }, Math.round(w * 0.5 - 38), 26);
+  sprite(p, stall, { r: "#e5386d", w: "#fff1dd", k: "#50303a", s: "#e6d3e0", h: "#c68756", b: "#3aa7e0", p: "#c9c3d6", c: "#ffb224", o: "#7a4a2b", O: "#a8683a" }, Math.round(w * 0.5 - 38), 26);
 
   // Basant kites.
   const kites: Layer[] = [];
@@ -626,7 +626,7 @@ function drawWalledCity(w: number): HTMLCanvasElement {
       ctx.fillRect(x + 3, top - 1, 1, 1);
       ctx.fillRect(x + 8, top - 1, 1, 1);
     } else {
-      sprite(ctx, [".h.", "bbb", ".b.", "k.k"], { h: "#b87546", b: ["#fff1dd", "#ffb224", "#17a864"][i % 3], k: "#24183c" }, x + 6, top - 4);
+      sprite(ctx, [".h.", "bbb", ".b.", "k.k"], { h: "#c68756", b: ["#fff1dd", "#ffb224", "#17a864"][i % 3], k: "#24183c" }, x + 6, top - 4);
     }
     tops.push([x + width - 2, top]);
     x += width;

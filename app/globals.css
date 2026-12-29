@@ -15,8 +15,8 @@
   --line: #0e6a49;
   --cream: #fbf6e6;
   --soft: #c4dccb;
+  --green: #0c8149;
   --gold: #ffc93d;
-  --gold-dark: #b87510;
   --rose: #ff8d7a;
   --visible: 100dvh;
   /* Keeps words readable on the bare sky. */
@@ -138,17 +138,15 @@ button {
   cursor: default;
 }
 
-.gold {
-  background: linear-gradient(#ffe08a 0 4px, var(--gold) 4px calc(100% - 6px), var(--gold-dark) calc(100% - 6px));
-  color: #3a2204;
+/* Flag green to act, flag white once you point at it or press it. */
+.main {
+  background: linear-gradient(#35b877 0 4px, var(--green) 4px calc(100% - 6px), #07532f calc(100% - 6px));
+  color: #fff;
 }
 
-.gold:hover:not(:disabled) {
-  background: linear-gradient(#fff3c4 0 4px, #ffd766 4px calc(100% - 6px), var(--gold-dark) calc(100% - 6px));
-}
-
-.gold:disabled {
-  background: linear-gradient(#a9b9a4 0 4px, #8ca58d 4px calc(100% - 6px), #5f7a64 calc(100% - 6px));
+.main:disabled {
+  background: linear-gradient(#3f6b58 0 4px, #2c5444 4px calc(100% - 6px), #1c3d30 calc(100% - 6px));
+  color: #a9c4b6;
 }
 
 .plain {
@@ -156,8 +154,19 @@ button {
   color: var(--cream);
 }
 
-.plain:hover:not(:disabled) {
-  background: linear-gradient(#0a573c calc(100% - 6px), #04301f calc(100% - 6px));
+.button:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  background: linear-gradient(#fff calc(100% - 6px), #b9d3c4 calc(100% - 6px));
+  color: #07532f;
+}
+
+/* Phones keep "hover" on after a tap, so only a real pointer gets it. */
+@media (hover: hover) {
+  .button:hover:not(:disabled),
+  .icon-button:hover:not(:disabled) {
+    background: linear-gradient(#fff calc(100% - 6px), #b9d3c4 calc(100% - 6px));
+    color: #07532f;
+  }
 }
 
 .wide {
@@ -173,10 +182,6 @@ button {
   padding: 0;
   background: var(--panel);
   color: var(--cream);
-}
-
-.icon-button:hover {
-  background: #0a573c;
 }
 
 .pixel-icon {
@@ -301,28 +306,23 @@ button {
 }
 
 .jump:disabled {
-  background: linear-gradient(#ffe08a 0 4px, var(--gold) 4px calc(100% - 6px), var(--gold-dark) calc(100% - 6px));
+  background: linear-gradient(#35b877 0 4px, var(--green) 4px calc(100% - 6px), #07532f calc(100% - 6px));
+  color: #fff;
 }
 
-/* The other ways to play: words, not more boxes. */
+/* The other ways to play, smaller and darker so Jump leads. */
 .ways {
   display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 10px;
 }
 
-.ways button {
+.ways .button {
+  flex: 1 1 auto;
   min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  font-family: var(--pixel);
-  font-size: 1.1rem;
-  text-shadow: var(--outline);
-}
-
-.ways button:hover {
-  color: var(--gold);
+  padding: 0 0.4rem 4px;
+  font-size: 1.05rem;
+  white-space: nowrap;
 }
 
 .more {
@@ -714,7 +714,7 @@ button {
   }
 }
 
-/* It is focused for the Enter key, and it is the only gold thing here. */
+/* It is focused for the Enter key, and it is the only green button here. */
 .next .wide:focus-visible {
   outline: none;
 }
@@ -1680,14 +1680,6 @@ button {
     font-variant-numeric: tabular-nums;
   }
 
-  .ways {
-    margin-top: 2px;
-  }
-
-  .ways button {
-    text-shadow: none;
-  }
-
   .jump {
     min-height: 58px;
     font-size: 1.6rem;
@@ -1848,6 +1840,15 @@ button {
   .suggest .button {
     padding-inline: 0.4rem;
     font-size: 1.1rem;
+  }
+
+  .ways {
+    gap: 2px;
+  }
+
+  .ways .button {
+    padding-inline: 0.2rem;
+    font-size: 0.95rem;
   }
 }
 

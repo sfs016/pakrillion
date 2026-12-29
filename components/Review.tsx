@@ -60,7 +60,7 @@ export function Review() {
         >
           <label htmlFor="review-key">Review password</label>
           <input id="review-key" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
-          <button type="submit" className="button gold" disabled={!password}>
+          <button type="submit" className="button main" disabled={!password}>
             Open
           </button>
         </form>
