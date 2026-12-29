@@ -3,12 +3,12 @@ import { line, sprite } from "./raster";
 
 const BODY = [
   "...ggggg...",
-  "..gwwgggg..",
-  "..ggggggd..",
+  "..gwwgggd..",
   "..vVVVvvd..",
-  "..vvvvvvd..",
-  "...fffff...",
-  "a.sshsshs.a",
+  "..bfkfkfb..",
+  "..bfffffb..",
+  "...fbbbf...",
+  "f.sshsshs.f",
   "assshssshsa",
   ".sshhhhhss.",
   "..sshsshs..",
@@ -26,7 +26,9 @@ const PALETTE: Record<string, string> = {
   d: "#0a7a49",
   v: "#ffb224",
   V: "#fff0b0",
-  f: "#c98a5e",
+  // Brown skin, black hair and a proper moustache.
+  f: "#b87546",
+  b: "#1d1210",
   s: "#f7f1df",
   a: "#e9dfc4",
   h: "#e5386d",

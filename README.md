@@ -37,12 +37,12 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 
 | Tier | Points |
 | --- | --- |
-| NPC (says what everyone says) | 10 |
-| Oversmart (wrong, but witty) | 15 |
-| Mohalla Famous (known on your street) | 30 |
-| Main Character (the star) | 60 |
-| Baap Level (the boss) | 85 |
-| One in a Pakrillion | 100 |
+| Anari (beginner) | 10 |
+| Jugaadu (wrong, but witty) | 15 |
+| Khiladi (player) | 30 |
+| Ustaad (master) | 60 |
+| Nawab (nobleman) | 85 |
+| Laakhon Mein Aik (one in a Pakrillion) | 100 |
 | Miss | 0 |
 
 Seven rounds of up to 100 points make 700. Each point is 10 metres of fall in the scene.

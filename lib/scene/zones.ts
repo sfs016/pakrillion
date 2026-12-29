@@ -215,7 +215,7 @@ function buildK2(w: number, h: number): Zone {
   const climber = [".h.", "bbb", ".b.", "k.k"];
   [0.16, 0.31, 0.67, 0.81, 0.94].forEach((at, i) => {
     const px = Math.round(w * at);
-    sprite(c, climber, { h: "#f2c79b", b: ["#e5386d", "#ffb224", "#17a864", "#3aa7e0", "#f0573d"][i], k: "#2a2440" }, px, Math.round(groundTop(px)) - 1);
+    sprite(c, climber, { h: "#b87546", b: ["#e5386d", "#ffb224", "#17a864", "#3aa7e0", "#f0573d"][i], k: "#2a2440" }, px, Math.round(groundTop(px)) - 1);
   });
   // Prayer-flag style bunting, in party colours.
   const bunting = ["#17a864", "#ffffff", "#ffb224", "#e5386d", "#3aa7e0"];
@@ -291,6 +291,7 @@ function cloudSea(w: number, h: number, colours: string[], endless = false, seed
 
 function buildLahore(w: number, h: number): Zone {
   const ground = Math.round(h * GROUND);
+  const wideScreen = w > 220;
 
   // Old city skyline with lit windows.
   const cityH = 74;
@@ -376,7 +377,7 @@ function buildLahore(w: number, h: number): Zone {
   for (let i = 0; i < Math.min(12, w / 11); i++) {
     const px = Math.round(6 + i * (w / Math.min(12, w / 11)));
     if (Math.abs(px - w / 2) < 14) continue;
-    sprite(p, person, { h: "#d9a06f", b: ["#fff1dd", "#e5386d", "#ffb224", "#3aa7e0", "#17a864"][i % 5], k: "#24183c" }, px, 27 + Math.round(hash(i, 1, 62) * 14));
+    sprite(p, person, { h: "#b87546", b: ["#fff1dd", "#e5386d", "#ffb224", "#3aa7e0", "#17a864"][i % 5], k: "#24183c" }, px, 27 + Math.round(hash(i, 1, 62) * 14));
   }
 
   // A rickshaw and a chai stall by the path.
@@ -403,7 +404,7 @@ function buildLahore(w: number, h: number): Zone {
     "oOOOOOOOOOOOo",
     "oOOOOOOOOOOOo",
   ];
-  sprite(p, stall, { r: "#e5386d", w: "#fff1dd", k: "#50303a", s: "#e6d3e0", h: "#d9a06f", b: "#3aa7e0", p: "#c9c3d6", c: "#ffb224", o: "#7a4a2b", O: "#a8683a" }, Math.round(w * 0.5 - 38), 26);
+  sprite(p, stall, { r: "#e5386d", w: "#fff1dd", k: "#50303a", s: "#e6d3e0", h: "#b87546", b: "#3aa7e0", p: "#c9c3d6", c: "#ffb224", o: "#7a4a2b", O: "#a8683a" }, Math.round(w * 0.5 - 38), 26);
 
   // Basant kites.
   const kites: Layer[] = [];
@@ -427,8 +428,8 @@ function buildLahore(w: number, h: number): Zone {
     k.fillStyle = "rgba(255,241,221,.35)";
     line(k, size, size * 2 + 2, Math.max(0, size - 6 + (i % 5) * 3), size * 2 + 29);
     const sp = 0.75 + hash(i, 4, 71) * 0.5;
-    // The first few are up before you jump.
-    const at = i < 4 ? -110 + i * 36 : 40 + i * 46;
+    // Two are up before you jump. A phone's sky is too small for them and the title.
+    const at = wideScreen && i < 2 ? -110 + i * 36 : 40 + i * 46;
     kites.push({ kite: true, image: canvas, x: hash(i, 2, 71) * (w - 16), y: at * sp + h * 0.6, speed: sp, drift: hash(i, 3, 71) > 0.5 ? 2.2 : -1.8 });
   }
 
@@ -455,7 +456,6 @@ function buildLahore(w: number, h: number): Zone {
   });
 
   // Lahore stands in view from the start and rises a little as the pilot drops.
-  const wideScreen = w > 220;
   const minarX = Math.round(w * (wideScreen ? 0.9 : 0.85) - minarW / 2);
   const minarStart = h * (wideScreen ? 0.36 : 0.44);
   const minarSpeed = (minarStart - (ground + 4 - minarH)) / TRAVEL;
@@ -473,7 +473,7 @@ function buildLahore(w: number, h: number): Zone {
       { image: flock, x: 0, y: h * 0.6, speed: 0.06, drift: 9 },
       { image: walled, x: 0, y: grounded(ground + 6, 40, 0.13), speed: 0.13 },
       { image: minar, x: minarX, y: minarStart, speed: minarSpeed },
-      ...clouds.slice(1, 3),
+      ...clouds.slice(wideScreen ? 1 : 2, 3),
       { image: park, x: 0, y: ground - 22 + TRAVEL, speed: 1 },
       ...kites.filter((_, i) => i % 3 !== 0),
     ],
@@ -626,7 +626,7 @@ function drawWalledCity(w: number): HTMLCanvasElement {
       ctx.fillRect(x + 3, top - 1, 1, 1);
       ctx.fillRect(x + 8, top - 1, 1, 1);
     } else {
-      sprite(ctx, [".h.", "bbb", ".b.", "k.k"], { h: "#d9a06f", b: ["#fff1dd", "#ffb224", "#17a864"][i % 3], k: "#24183c" }, x + 6, top - 4);
+      sprite(ctx, [".h.", "bbb", ".b.", "k.k"], { h: "#b87546", b: ["#fff1dd", "#ffb224", "#17a864"][i % 3], k: "#24183c" }, x + 6, top - 4);
     }
     tops.push([x + width - 2, top]);
     x += width;
