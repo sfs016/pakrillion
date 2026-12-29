@@ -1,11 +1,11 @@
 "use client";
 
-import { CircleHelp, Heart, HeartCrack, Settings2, Volume2, VolumeX, X } from "lucide-react";
+import { Heart, HeartCrack, Settings2, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
 import { Sound } from "@/lib/audio";
 import { ENDLESS_LIVES, ENDLESS_METER, METRES_PER_POINT, ROUNDS_PER_DAY } from "@/lib/config";
-import { dayLabel, dayNumber } from "@/lib/day";
+import { dayNumber } from "@/lib/day";
 import { DEFAULT_SETTINGS, EMPTY_RECORD, saves, withDaily, type Flight, type PlayerRecord, type Settings } from "@/lib/saves";
 import { fallSeconds, Scene } from "@/lib/scene/scene";
 import { MAX_SCORE } from "@/lib/share";
@@ -405,12 +405,9 @@ export function Game() {
               <ZoneToggle zone={settings.zone} onChange={(zone) => changeSettings({ zone })} />
             )}
             <div className="tools">
-              <button type="button" className="icon-button" onClick={() => changeSettings({ muted: !settings.muted })} aria-label={settings.muted ? "Turn sound on" : "Mute"}>
-                {settings.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-              </button>
-              {!inFlight && (
-                <button type="button" className="icon-button" onClick={() => setSheet("help")} aria-label="How to play">
-                  <CircleHelp size={20} />
+              {inFlight && (
+                <button type="button" className="icon-button" onClick={() => changeSettings({ muted: !settings.muted })} aria-label={settings.muted ? "Turn sound on" : "Mute"}>
+                  {settings.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                 </button>
               )}
               {!inFlight && (
@@ -425,9 +422,7 @@ export function Game() {
             <main className="home">
               <div className="title">
                 <h1>Pakrillion</h1>
-                <p>
-                  Daily Descent {mounted && `#${day}`} {mounted && <small>{dayLabel(day)}</small>}
-                </p>
+                <p>Daily Descent {mounted && `#${day}`}</p>
               </div>
               <div className="launch">
                 <p className="pitch">
@@ -440,20 +435,23 @@ export function Game() {
                   ) : mounted && record.streak > 1 && record.lastDay === day - 1 ? (
                     `${record.streak} day streak. Play today to keep it.`
                   ) : (
-                    "Seven questions. The rarer your answer, the higher you score."
+                    "Seven questions. Rarer answers score more."
                   )}
                 </p>
                 <button type="button" data-ledge="" className="button gold jump" disabled={!mounted || busy} onClick={() => void takeOff("daily")}>
                   {today?.state.over ? "See your results" : today ? "Resume" : "Jump"}
                 </button>
-                <div className="more">
-                  <button type="button" className="button plain" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
+                <nav className="ways" aria-label="More">
+                  <button type="button" disabled={!mounted || busy} onClick={() => void takeOff("endless")}>
                     Endless Flight
                   </button>
-                  <button type="button" className="button plain" disabled={!mounted} onClick={openPast}>
+                  <button type="button" disabled={!mounted} onClick={openPast}>
                     Past days
                   </button>
-                </div>
+                  <button type="button" onClick={() => setSheet("help")}>
+                    How to play
+                  </button>
+                </nav>
               </div>
             </main>
           )}

@@ -10,7 +10,7 @@ describe("shared results", () => {
         "Rank: Ustaad (Master)",
         "",
         "The rarer your answer, the more you score. Can you beat me?",
-        "https://pakrillion.vercel.app",
+        "https://pakrillion.com",
       ].join("\n"),
     );
   });

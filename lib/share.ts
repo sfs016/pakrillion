@@ -1,9 +1,6 @@
 import { ROUNDS_PER_DAY, SITE_URL } from "./config";
 import { rankFor, type Tier } from "./tiers";
 
-/** Shares lead back to the address the player is on. */
-const home = () => (typeof window === "undefined" ? SITE_URL : window.location.origin);
-
 export const MAX_SCORE = ROUNDS_PER_DAY * 100;
 
 /** Friends who have never played read this, so it says what the game is. */
@@ -25,7 +22,7 @@ export function shareDaily(day: number, score: number, link = true): string {
     rankLine(rankFor(score, ROUNDS_PER_DAY)),
     "",
     DARE,
-    ...(link ? [home()] : []),
+    ...(link ? [SITE_URL] : []),
   ].join("\n");
 }
 
@@ -35,7 +32,7 @@ export function shareEndless(score: number, rounds: number, link = true): string
     rankLine(rankFor(score, rounds)),
     "",
     DARE,
-    ...(link ? [home()] : []),
+    ...(link ? [SITE_URL] : []),
   ].join("\n");
 }
 

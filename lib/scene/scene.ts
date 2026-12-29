@@ -565,7 +565,7 @@ export class Scene {
       this.findEdges();
     }
     const ledges = this.ledges();
-    const count = Math.round((w * h) / fluff.spacing);
+    const count = Math.round((w * h) / (fluff.spacing * 1.6));
     while (this.flakes.length < count) {
       this.flakes.push({ x: Math.random() * w, y: Math.random() * h, fall: 11 + Math.random() * 17, phase: Math.random() * 7 });
     }

@@ -19,6 +19,8 @@
   --gold-dark: #b87510;
   --rose: #ff8d7a;
   --visible: 100dvh;
+  /* Keeps words readable on the bare sky. */
+  --outline: 0 2px var(--ink), 2px 0 var(--ink), -2px 0 var(--ink), 0 -2px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink);
   --pixel: "Pixel Digits", "Pixelify Sans", ui-monospace, monospace;
   --text: "Outfit Variable", system-ui, sans-serif;
   color-scheme: dark;
@@ -270,19 +272,11 @@ button {
     -4px 0 var(--ink);
 }
 
-.title small {
-  margin-left: 6px;
-  color: var(--soft);
-  font-family: var(--text);
-  font-size: 0.95rem;
-}
-
 .title p {
   display: inline-block;
   margin-top: 20px;
-  padding: 3px 14px 5px;
-  background: var(--ink);
   color: var(--gold);
+  text-shadow: var(--outline);
   font-family: var(--pixel);
   font-size: 1.2rem;
 }
@@ -294,9 +288,8 @@ button {
 .pitch {
   max-width: 21rem;
   margin: 0 auto 12px;
-  padding: 6px 12px;
-  background: rgb(4 36 24 / 0.86);
   font-weight: 500;
+  text-shadow: var(--outline);
   text-wrap: balance;
 }
 
@@ -309,6 +302,27 @@ button {
 
 .jump:disabled {
   background: linear-gradient(#ffe08a 0 4px, var(--gold) 4px calc(100% - 6px), var(--gold-dark) calc(100% - 6px));
+}
+
+/* The other ways to play: words, not more boxes. */
+.ways {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.ways button {
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-family: var(--pixel);
+  font-size: 1.1rem;
+  text-shadow: var(--outline);
+}
+
+.ways button:hover {
+  color: var(--gold);
 }
 
 .more {
@@ -1640,9 +1654,8 @@ button {
   }
 
   .title p {
-    margin-top: 18px;
-    padding: 2px 12px 4px;
-    font-size: 1.1rem;
+    margin-top: 16px;
+    font-size: 1.15rem;
   }
 
   .dock,
@@ -1661,11 +1674,18 @@ button {
   .pitch {
     max-width: none;
     margin: 0 0 8px;
-    padding: 0;
-    background: none;
+    text-shadow: none;
     font-size: 1rem;
     font-weight: 450;
     font-variant-numeric: tabular-nums;
+  }
+
+  .ways {
+    margin-top: 2px;
+  }
+
+  .ways button {
+    text-shadow: none;
   }
 
   .jump {
