@@ -215,7 +215,7 @@ describe("standing", () => {
     expect(percentileOf(curve, 700)).toBe(99);
   });
 
-  it("ranks from Mehmaan to One in a Pakrillion", () => {
+  it("ranks from NPC to One in a Pakrillion", () => {
     expect(rankFor(70, 7).points).toBe(10);
     expect(rankFor(700, 7).points).toBe(100);
   });

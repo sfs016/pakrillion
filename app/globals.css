@@ -1809,6 +1809,10 @@ button {
 
 /* Small phones. */
 @media (max-width: 380px) {
+  .ranks small {
+    display: none;
+  }
+
   .zone-toggle button {
     gap: 3px;
     padding: 0 7px 0 4px;

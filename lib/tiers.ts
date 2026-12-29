@@ -12,15 +12,15 @@ export interface Tier {
 }
 
 /**
- * One question orders the whole ladder: who else would know this answer? It
- * runs from a guest, who says the first thing in their head, up to a king.
+ * One idea orders the whole ladder: how big a character are you? It runs from
+ * the extra who says what everyone says, up to the boss.
  */
 export const TIERS: Tier[] = [
-  { points: 10, name: "Mehmaan", meaning: "Guest", blurb: "The first thing anyone would say", color: "#e0a875" },
-  { points: 15, name: "Jugaadu", meaning: "Hustler", blurb: "Wrong, but too witty to ignore", color: "#ff9fc0" },
-  { points: 30, name: "Padosi", meaning: "Neighbour", blurb: "Good, but plenty of people know it", color: "#7cc8ff" },
-  { points: 60, name: "Ustad", meaning: "Master", blurb: "You really have to know your stuff", color: "#c3a6ff" },
-  { points: 85, name: "Badshah", meaning: "King", blurb: "Almost nobody gets here", color: "#ffd257" },
+  { points: 10, name: "NPC", meaning: "The extra", blurb: "The line everybody says", color: "#b9c6d6" },
+  { points: 15, name: "Oversmart", meaning: "Too clever", blurb: "Wrong, but too witty to ignore", color: "#ff9fc0" },
+  { points: 30, name: "Mohalla Famous", meaning: "Local hero", blurb: "Good, but the whole street knows it", color: "#7cc8ff" },
+  { points: 60, name: "Main Character", meaning: "The star", blurb: "Not many would think of this", color: "#c3a6ff" },
+  { points: 85, name: "Baap Level", meaning: "The boss", blurb: "Almost nobody gets here", color: "#ffd257" },
   { points: 100, name: "One in a Pakrillion", meaning: "Legend", blurb: "The rarest answer there is", color: "#4dffb0" },
 ];
 
@@ -44,12 +44,12 @@ export interface Rank {
   line: string;
 }
 
-/** What a whole game earns. Jugaadu is a joke answer, so it isn't a rank. */
+/** What a whole game earns. Oversmart is a joke answer, so it isn't a rank. */
 export const RANKS: Rank[] = [
-  { tier: tierFor(10), from: 0, line: "Sit, have some chai. Tomorrow you go deeper." },
-  { tier: tierFor(30), from: 150, line: "You know the mohalla, and the mohalla knows you." },
-  { tier: tierFor(60), from: 250, line: "People call you to settle arguments." },
-  { tier: tierFor(85), from: 400, line: "The whole room stands up when you walk in." },
+  { tier: tierFor(10), from: 0, line: "You said what everybody says. Tomorrow, surprise us." },
+  { tier: tierFor(30), from: 150, line: "The mohalla knows you. The rest of Pakistan is next." },
+  { tier: tierFor(60), from: 250, line: "The whole drama is about you now." },
+  { tier: tierFor(85), from: 400, line: "Everyone else is taking notes." },
   { tier: tierFor(100), from: 550, line: "Nobody flies like this. Screenshot it." },
 ];
 

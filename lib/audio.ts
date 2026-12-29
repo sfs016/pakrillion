@@ -248,7 +248,7 @@ export class Sound {
       this.pluck(scale[i] * 2, i * gap, 0.24, 0.04, "sine");
     }
     if (points === 15) {
-      // Jugaad gets a cheeky slide.
+      // Oversmart gets a cheeky slide.
       this.pluck(523, 0.24, 0.12, 0.1, "square");
       this.pluck(494, 0.34, 0.2, 0.08, "square");
     }

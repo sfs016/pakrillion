@@ -37,11 +37,11 @@ Import the repository in Vercel; the defaults are right. Then set the variables 
 
 | Tier | Points |
 | --- | --- |
-| Mehmaan (guest) | 10 |
-| Jugaadu (wrong, but witty) | 15 |
-| Padosi (neighbour) | 30 |
-| Ustad (master) | 60 |
-| Badshah (king) | 85 |
+| NPC (says what everyone says) | 10 |
+| Oversmart (wrong, but witty) | 15 |
+| Mohalla Famous (known on your street) | 30 |
+| Main Character (the star) | 60 |
+| Baap Level (the boss) | 85 |
 | One in a Pakrillion | 100 |
 | Miss | 0 |
 

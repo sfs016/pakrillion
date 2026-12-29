@@ -7,7 +7,7 @@ describe("shared results", () => {
       [
         "I scored 385 out of 700 on Pakrillion #2 🪂",
         "🟩🟩🟩🟩⬜⬜⬜",
-        "Rank: Ustad (Master)",
+        "Rank: Main Character (The star)",
         "",
         "The rarer your answer, the more you score. Can you beat me?",
         "https://pakrillion.vercel.app",

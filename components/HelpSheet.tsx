@@ -9,7 +9,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="How to play" onClose={onClose}>
       <p>Name something that fits the question. The fewer people who would think of it, the further you fall and the more you score.</p>
-      <h3>Who else would know that?</h3>
+      <h3>How big a character are you?</h3>
       <ul className="ladder">
         {[...TIERS].reverse().map((tier) => (
           <li key={tier.points} style={{ "--tier": tier.color } as React.CSSProperties}>
